@@ -10,3 +10,9 @@ node_modules/
 ai-files/
 .claude/launch.json
 .idea/
+
+# Modellen voor tools/check-voice.mjs
+.cache/
+
+# Build-output van build.sh
+dist/
