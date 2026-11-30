@@ -65,6 +65,55 @@ const U1_WORDS = [
   'v.el-la-hablante', 'v.proceder-de',
 ];
 
+/* Unidad 2, "Tengo planes": de woordenlijst p. 209–213. Wat de eerste
+ * mijnronde nog niet had (vanaf p. 210), staat in woorden-u2.mjs. De
+ * ustedes-imperatieven (miren, elijan, decidan, cuenten) en de vaktermen
+ * (el pronombre relativo, el futuro próximo) staan er niet in, net als bij
+ * unidad 1. */
+
+const U2_WORDS = [
+  // p. 209
+  'v.la-actividad-de-tiempo-libre', 'v.rechazar', 'v.la-propuesta', 'v.quedar-con', 'v.definir',
+  'v.valorar', 'v.jugar-al-futbol', 'v.jugar-al-ajedrez', 'v.el-yoga', 'v.salir', 'v.el-coro',
+  'v.esquiar', 'v.apunte', 'v.no-nunca',
+  // p. 210
+  'v.el-proposito', 'v.el-evento', 'v.el-futuro', 'v.por-que-no-salimos', 'v.el-mensaje',
+  'v.tener-ganas-de', 'v.el-examen', 'v.donde-quedamos', 'v.quedar', 'v.paso-por-tu-casa',
+  'v.pasar-por', 'v.vale', 'v.verse', 'v.vienes-conmigo', 'v.con-mucho-gusto', 'v.que-bien',
+  'v.que-pena', 'v.encontrarse', 'v.cancelar', 'v.en-casa', 'v.los-deberes',
+  'v.jugar-a-las-cartas', 'v.la-carta', 'v.dar-un-paseo', 'v.de-acuerdo', 'v.contigo', 'v.real',
+  'v.mama', 'v.el-la-fontanero-a', 'v.la-guia-del-ocio', 'v.el-bosque', 'v.dar-una-vuelta',
+  'v.la-vuelta', 'v.salir-a-comer', 'v.igual-que', 'v.social', 'v.charlar', 'v.la-anecdota',
+  'v.el-la-invitado-a', 'v.la-tortilla-francesa', 'v.la-sobremesa', 'v.los-estudios',
+  'v.alimentarse', 'v.la-tarta-de-manzana', 'v.la-manzana', 'v.la-crema-catalana',
+  'v.catalan-ana', 'v.el-cafe-irlandes', 'v.irlandes-esa', 'v.la-tarta-de-santiago',
+  // p. 211
+  'v.el-arroz-a-la-cubana', 'v.la-macedonia', 'v.el-postre', 'v.italiano-a',
+  'v.el-la-ciudadano-a', 'v.decida', 'v.aleman-ana', 'v.ingles-esa', 'v.holandes-esa',
+  'v.danes-esa', 'v.chino-a', 'v.noruego-a', 'v.sueco-a', 'v.suizo-a', 'v.austriaco-a',
+  'v.turco-a', 'v.chileno-a', 'v.cosmopolita', 'v.el-siglo-xxi', 'v.saber',
+  'v.conducir-una-moto', 'v.la-luz', 'v.tocar-el-violin', 'v.la-verdad', 'v.la-mentira',
+  'v.entre-ellas', 'v.el-tango', 'v.a-la-vez', 'v.el-primer-plato', 'v.el-plato',
+  'v.la-ensalada-mixta', 'v.el-gazpacho-andaluz', 'v.el-segundo-plato', 'v.la-merluza',
+  'v.el-filete', 'v.el-salmon', 'v.el-esparrago', 'v.la-chuleta', 'v.el-cerdo', 'v.asado',
+  'v.el-flan', 'v.la-fruta-del-tiempo', 'v.el-helado', 'v.al-horno', 'v.el-horno',
+  'v.muy-hecho-a', 'v.poco-hecho-a', 'v.el-modo', 'v.escoger', 'v.el-primero', 'v.de-primero',
+  'v.de-segundo', 'v.un-poco-mas-de-agua', 'v.desear',
+  // p. 212
+  'v.el-pedido', 'v.la-propina', 'v.en-negrita', 'v.contable', 'v.incontable', 'v.el-papel',
+  'v.salado-a', 'v.dulce', 'v.el-chiste', 'v.demasiado-a', 'v.desordenadamente', 'v.levantar',
+  'v.comestible', 'v.equivocarse', 'v.reparar', 'v.definitivo-a', 'v.el-la-visitante',
+  'v.el-la-chileno-a', 'v.la-longitud', 'v.recordar', 'v.el-sahara', 'v.noruega',
+  'v.el-desierto', 'v.seco-a', 'v.el-extremo', 'v.la-patagonia', 'v.el-fiordo', 'v.el-glaciar',
+  'v.la-colonia', 'v.el-pinguino', 'v.la-isla-de-pascua', 'v.misterioso-a', 'v.milenario-a',
+  'v.los-moai', 'v.el-punto-de-encuentro', 'v.la-fundacion', 'v.el-la-poeta', 'v.intenso-a',
+  'v.hacer-windsurf', 'v.mercurio', 'v.la-epoca-colonial', 'v.hay-que', 'v.fresco-a',
+  'v.la-madera', 'v.la-invitacion', 'v.saber-mas-de', 'v.belga', 'v.estadounidense',
+  'v.ambos-as', 'v.la-habilidad', 'v.el-conocimiento', 'v.el-permiso', 'v.conmigo', 'v.entrar',
+  // p. 213
+  'v.la-exposicion',
+];
+
 /* Primer test con estrés (evaluatie 1, unidad 1). Alle woorden en werkwoorden
  * van de toetsstof; het thema is `balanced`, dus de duizend vervoegingen
  * verdringen de woorden niet. De eigen oefeningen bij de toets staan in
@@ -167,5 +216,6 @@ export default {
   exams: {
     'examen-u1': U1_WORDS,
     'examen-u1-estres': [...ESTRES_WORDS, ...ESTRES_VERBS, ...ESTRES_GRAMMAR, ...ESTRES_SKILLS],
+    'examen-u2': U2_WORDS,
   },
 };

@@ -48,6 +48,7 @@ export const CONTENT_THEMES = [
   // vaardigheden (js/scheduler.js, drawBalanced).
   { id: 'examen-u1-estres', label: 'Primer test con estrés', emoji: '🎯', group: 'g-toetsen', balanced: true },
   { id: 'examen-u1', label: 'Unidad 1 sin estrés', emoji: '🎓', group: 'g-toetsen' },
+  { id: 'examen-u2', label: 'Unidad 2 sin estrés', emoji: '🎓', group: 'g-toetsen' },
   { id: 'toets-u1', label: 'Toets unidad 1', emoji: '📝', group: 'g-toetsen' },
   { id: 'instaptoets', label: 'Instaptoets 1.2', emoji: '🚪', group: 'g-toetsen' },
   { id: 'mirador-u4', label: 'Mirador unidad 4', emoji: '🔭', group: 'g-toetsen' },
@@ -72,6 +73,11 @@ export const EXISTING_THEMES = [
   'tijd-en-uur', 'winkelen',
   // Woordenschat uit tools/content/test-con-estres.mjs.
   'weer', 'kleding', 'ww-eten', 'meubels', 'apparaten',
+  // Woordenschat uit tools/content/woorden-u2.mjs.
+  'afspreken-en-plannen', 'huis', 'spel', 'vrije-tijd', 'hobbys', 'sport', 'muziekinstrumenten',
+  'mensen', 'aardrijkskunde', 'plaatsen-en-natuur', 'dieren-en-planten', 'restaurant',
+  'zoetigheden', 'dranken', 'vlees', 'fruit', 'bereiding', 'nationaliteiten-europa',
+  'opdrachtentaal', 'ww-praten', 'ww-leren', 'ww-dingen', 'ww-overig',
 ];
 
 /** Thema-id's per groep, in schermvolgorde. */

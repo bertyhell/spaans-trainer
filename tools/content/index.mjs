@@ -105,7 +105,8 @@ export function checkAtom(a, { themeIds, texts, grammar }) {
       if (!nonEmpty(a.es)) p.push('zonder es');
       if (!Array.isArray(a.nl) || !a.nl.length || !a.nl.every(nonEmpty)) p.push('nl moet een lijst vertalingen zijn');
       if (!POS.has(a.pos)) p.push(`onbekende pos "${a.pos}"`);
-      if (/^(el|la|los|las) /.test(a.es) && (!a.gender || !a.number)) p.push('lidwoord zonder gender en number');
+      // "el / la fontanero/-a" heeft bewust geen vast geslacht (zie validate.mjs).
+      if (/^(el|la|los|las) /.test(a.es) && !/^el \/ la /.test(a.es) && (!a.gender || !a.number)) p.push('lidwoord zonder gender en number');
       break;
     case 'sentence':
       if (!nonEmpty(a.es) || !nonEmpty(a.nl)) p.push('es en nl zijn verplicht');

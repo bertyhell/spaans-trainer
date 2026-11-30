@@ -1,0 +1,210 @@
+/* Woordenlijst unidad 2, "Tengo planes" (boek p. 209–213), voor zover die
+ * nog niet in de gedolven woordenschat stond. De eerste mijnronde stopte na
+ * p. 209; alles vanaf p. 210 komt hier.
+ *
+ * Elk woord krijgt een thema naar betekenis, net als de rest van de
+ * woordenschat. Het examenthema "Unidad 2 sin estrés" (exams.mjs) verwijst
+ * ernaar, samen met de woorden van unidad 2 die al bestonden.
+ *
+ * Bewust weggelaten, zoals bij unidad 1: de ustedes-imperatieven uit de
+ * opdrachten (miren, elijan, decidan, cuenten) en de grammaticale vaktermen
+ * (el pronombre relativo, el futuro próximo). */
+
+const PAGE = {
+  210: 'spanish-md/IMG_20260918_203813857_AE.md',
+  211: 'spanish-md/IMG_20260918_203817195_AE.md',
+  212: 'spanish-md/IMG_20260918_203822343_AE.md',
+  213: 'spanish-md/IMG_20260918_203825738_AE.md',
+};
+
+/** Een woord zonder lidwoord: werkwoord, bijvoeglijk naamwoord, uitdrukking. */
+const w = (page, id, theme, es, nl, pos, extra = {}) => ({
+  id: `v.${id}`, kind: 'vocab', theme, es, nl, pos, src: PAGE[page], ...extra,
+});
+
+/** Een zelfstandig naamwoord met lidwoord. "el / la ..." heeft geen vast geslacht. */
+const n = (page, id, theme, es, nl, gender, number, extra = {}) =>
+  w(page, id, theme, es, nl, 'noun', { ...(gender ? { gender } : {}), number, ...extra });
+
+const AFSPREKEN = 'afspreken-en-plannen';
+
+const page210 = [
+  n(210, 'el-proposito', AFSPREKEN, 'el propósito', ['het voornemen', 'het doel'], 'm', 'sg'),
+  n(210, 'el-evento', AFSPREKEN, 'el evento', ['de gebeurtenis', 'het evenement'], 'm', 'sg'),
+  n(210, 'el-futuro', 'tijd-en-uur', 'el futuro', ['de toekomst'], 'm', 'sg'),
+  w(210, 'por-que-no-salimos', AFSPREKEN, '¿Por qué no salimos?', ['Zullen we uitgaan?'], 'other',
+    { note: 'Een voorstel doen: ¿Por qué no + nosotros-vorm?' }),
+  w(210, 'tener-ganas-de', 'ww-denken', 'tener ganas (de)', ['zin hebben (om te)', 'zin hebben in'], 'other',
+    { note: 'Tengo ganas de bailar. = Ik heb zin om te dansen.' }),
+  n(210, 'el-examen', 'ww-leren', 'el examen', ['het examen', 'de toets'], 'm', 'sg',
+    { note: 'Meervoud: los exámenes, met accent.' }),
+  w(210, 'donde-quedamos', AFSPREKEN, '¿Dónde quedamos?', ['Waar spreken we af?'], 'other'),
+  w(210, 'quedar', AFSPREKEN, 'quedar', ['afspreken'], 'verb',
+    { regular: true, note: 'quedar con alguien = met iemand afspreken' }),
+  w(210, 'paso-por-tu-casa', AFSPREKEN, '¿Paso por tu casa?', ['Zal ik bij je langskomen?', 'Kom ik bij je langs?'], 'other'),
+  w(210, 'pasar-por', AFSPREKEN, 'pasar por', ['langsgaan bij', 'langskomen bij', 'langsgaan', 'langskomen'], 'verb'),
+  w(210, 'vale', AFSPREKEN, 'vale', ['oké', 'dat is goed'], 'other', { note: '¿Vale? = Oké?, Goed?' }),
+  w(210, 'vienes-conmigo', AFSPREKEN, '¿Vienes conmigo?', ['Ga je met me mee?', 'Ga je mee?', 'Kom je mee?'], 'other'),
+  w(210, 'con-mucho-gusto', AFSPREKEN, 'Con mucho gusto.', ['Heel graag.', 'Met plezier.'], 'other'),
+  w(210, 'que-bien', AFSPREKEN, '¡Qué bien!', ['Wat goed!', 'Wat fijn!'], 'other'),
+  w(210, 'que-pena', AFSPREKEN, '¡Qué pena!', ['Wat jammer!', 'Jammer!'], 'other'),
+  w(210, 'encontrarse', AFSPREKEN, 'encontrarse', ['elkaar ontmoeten', 'afspreken'], 'verb',
+    { note: 'o → ue: nos encontramos, se encuentran. Zonder se: encontrar = vinden.' }),
+  w(210, 'cancelar', AFSPREKEN, 'cancelar', ['annuleren', 'afzeggen', 'uitvallen'], 'verb', { regular: true }),
+  w(210, 'en-casa', 'huis', 'en casa', ['thuis'], 'adv',
+    { note: 'Estoy en casa. = Ik ben thuis. Maar: voy a casa = ik ga naar huis.' }),
+  n(210, 'los-deberes', 'ww-leren', 'los deberes', ['het huiswerk'], 'm', 'pl'),
+  n(210, 'la-carta', 'spel', 'la carta', ['de (speel)kaart'], 'f', 'sg',
+    { emoji: '🃏', note: 'Ook: de brief, en in een restaurant de menukaart.' }),
+  w(210, 'dar-un-paseo', 'vrije-tijd', 'dar un paseo', ['een wandeling maken', 'een ommetje maken'], 'verb'),
+  w(210, 'de-acuerdo', AFSPREKEN, 'de acuerdo', ['akkoord', 'afgesproken'], 'other',
+    { note: 'Estoy de acuerdo. = Ik ben het ermee eens.' }),
+  w(210, 'contigo', AFSPREKEN, 'contigo', ['met jou'], 'other', { note: 'Niet: con tú. Zo ook conmigo = met mij.' }),
+  w(210, 'real', 'eigenschappen', 'real', ['echt', 'werkelijk'], 'adj', { note: 'Ook: koninklijk (el Real Madrid).' }),
+  w(210, 'mama', 'mensen', 'mamá', ['mama', 'mam'], 'noun', { note: 'Met accent: papá y mamá.' }),
+  n(210, 'el-la-fontanero-a', 'mensen', 'el / la fontanero/-a', ['de loodgieter'], null, 'sg'),
+  n(210, 'la-guia-del-ocio', 'vrije-tijd', 'la guía del ocio', ['de vrijetijdsgids', 'de uitgaansgids'], 'f', 'sg',
+    { note: 'el ocio = de vrije tijd' }),
+  n(210, 'el-bosque', 'aardrijkskunde', 'el bosque', ['het bos'], 'm', 'sg', { emoji: '🌲' }),
+  w(210, 'dar-una-vuelta', 'vrije-tijd', 'dar una vuelta', ['een rondje lopen', 'een rondje maken'], 'verb',
+    { note: 'dar: yo doy' }),
+  n(210, 'la-vuelta', 'vrije-tijd', 'la vuelta', ['de ronde', 'het rondje'], 'f', 'sg',
+    { note: 'Ook: de terugweg (un billete de ida y vuelta = een retourtje).' }),
+  w(210, 'salir-a-comer', 'vrije-tijd', 'salir a comer', ['uit eten gaan'], 'verb', { note: 'salir: yo salgo' }),
+  w(210, 'igual-que', 'vergelijken', 'igual que', ['net als', 'net zoals'], 'other'),
+  w(210, 'social', 'eigenschappen', 'social', ['sociaal'], 'adj'),
+  n(210, 'la-anecdota', 'ww-praten', 'la anécdota', ['de anekdote'], 'f', 'sg'),
+  n(210, 'el-la-invitado-a', 'mensen', 'el / la invitado/-a', ['de gast', 'de genodigde'], null, 'sg'),
+  n(210, 'la-tortilla-francesa', 'restaurant', 'la tortilla francesa', ['de omelet'], 'f', 'sg',
+    { note: 'Zonder aardappel. La tortilla (española) is de aardappelomelet.' }),
+  n(210, 'la-sobremesa', 'restaurant', 'la sobremesa', ['het natafelen'], 'f', 'sg',
+    { note: 'Na het eten aan tafel blijven zitten om te praten.' }),
+  n(210, 'los-estudios', 'ww-leren', 'los estudios', ['de studie', 'de studies'], 'm', 'pl'),
+  w(210, 'alimentarse', 'ww-eten', 'alimentarse', ['zich voeden'], 'verb'),
+  n(210, 'la-tarta-de-manzana', 'zoetigheden', 'la tarta de manzana', ['de appeltaart'], 'f', 'sg', { emoji: '🥧' }),
+  w(210, 'catalan-ana', 'nationaliteiten-europa', 'catalán/-ana', ['Catalaans'], 'adj'),
+  n(210, 'el-cafe-irlandes', 'dranken', 'el café irlandés', ['de Irish coffee', 'Irish coffee'], 'm', 'sg'),
+  n(210, 'la-tarta-de-santiago', 'zoetigheden', 'la tarta de Santiago', ['de amandeltaart uit Galicië', 'de amandeltaart', 'de Santiagotaart'], 'f', 'sg'),
+];
+
+const page211 = [
+  n(211, 'el-arroz-a-la-cubana', 'restaurant', 'el arroz a la cubana', ['de rijst op Cubaanse wijze', 'het Cubaanse rijstgerecht', 'de Cubaanse rijst'], 'm', 'sg',
+    { note: 'Rijst met een gebakken ei, gebakken banaan en tomatensaus.' }),
+  n(211, 'la-macedonia', 'zoetigheden', 'la macedonia (de frutas)', ['de fruitsalade'], 'f', 'sg'),
+  n(211, 'el-postre', 'restaurant', 'el postre', ['het nagerecht', 'het toetje', 'het dessert'], 'm', 'sg',
+    { note: 'de postre = als nagerecht' }),
+  n(211, 'el-la-ciudadano-a', 'mensen', 'el / la ciudadano/-a', ['de burger', 'de inwoner'], null, 'sg'),
+  w(211, 'decida', 'opdrachtentaal', 'decida', ['beslis'], 'verb', { note: 'Gebiedende wijs (usted) van decidir.' }),
+  w(211, 'holandes-esa', 'nationaliteiten-europa', 'holandés/-esa', ['Nederlands', 'Hollands'], 'adj',
+    { note: 'Ook: neerlandés/-esa.' }),
+  w(211, 'cosmopolita', 'eigenschappen', 'cosmopolita', ['kosmopolitisch', 'kosmopoliet'], 'adj',
+    { note: 'Eén vorm voor mannelijk en vrouwelijk: una ciudad cosmopolita, un barrio cosmopolita.' }),
+  n(211, 'el-siglo-xxi', 'tijd-en-uur', 'el siglo XXI', ['de 21e eeuw', 'de eenentwintigste eeuw'], 'm', 'sg',
+    { note: 'Lees: el siglo veintiuno. Eeuwen schrijf je in Romeinse cijfers.' }),
+  w(211, 'saber', 'ww-denken', 'saber', ['weten', 'kunnen', 'kennen'], 'verb', {
+    regular: false, change: 'yo sé',
+    note: 'Weten, of kunnen omdat je het geleerd hebt: Sé nadar. Een persoon of plaats kennen is conocer.',
+  }),
+  w(211, 'conducir-una-moto', 'hobbys', 'conducir una moto', ['motorrijden', 'met de motor rijden'], 'verb',
+    { note: 'conducir: yo conduzco' }),
+  w(211, 'tocar-el-violin', 'muziekinstrumenten', 'tocar el violín', ['viool spelen'], 'verb',
+    { note: 'Een instrument bespelen: tocar. Een spel of sport spelen: jugar.' }),
+  n(211, 'la-verdad', 'ww-praten', 'la verdad', ['de waarheid'], 'f', 'sg', { note: '¿Verdad? = Nietwaar?, Toch?' }),
+  n(211, 'la-mentira', 'ww-praten', 'la mentira', ['de leugen'], 'f', 'sg'),
+  w(211, 'entre-ellas', 'opdrachtentaal', 'entre ellas', ['waaronder', 'onder hen'], 'other'),
+  n(211, 'el-tango', 'hobbys', 'el tango', ['de tango'], 'm', 'sg', { emoji: '💃' }),
+  w(211, 'a-la-vez', 'bijwoord', 'a la vez', ['tegelijkertijd', 'tegelijk'], 'adv'),
+  n(211, 'el-primer-plato', 'restaurant', 'el primer plato', ['het voorgerecht'], 'm', 'sg',
+    { note: 'primero wordt primer vóór een mannelijk woord.' }),
+  n(211, 'la-ensalada-mixta', 'restaurant', 'la ensalada mixta', ['de gemengde salade'], 'f', 'sg', { emoji: '🥗' }),
+  n(211, 'el-gazpacho-andaluz', 'restaurant', 'el gazpacho andaluz', ['de Andalusische gazpacho', 'de gazpacho', 'de koude tomatensoep'], 'm', 'sg',
+    { note: 'Koude tomatensoep met onder meer paprika, komkommer en knoflook.' }),
+  n(211, 'el-segundo-plato', 'restaurant', 'el segundo plato', ['het hoofdgerecht'], 'm', 'sg'),
+  n(211, 'el-filete', 'vlees', 'el filete', ['de filet'], 'm', 'sg', { note: 'un filete de merluza = een heekfilet' }),
+  n(211, 'el-cerdo', 'vlees', 'el cerdo', ['het varken'], 'm', 'sg', { note: 'una chuleta de cerdo = een varkenskotelet' }),
+  n(211, 'la-fruta-del-tiempo', 'fruit', 'la fruta del tiempo', ['het seizoensfruit', 'het verse fruit'], 'f', 'sg'),
+  w(211, 'muy-hecho-a', 'bereiding', 'muy hecho/-a', ['goed doorbakken'], 'adj'),
+  w(211, 'poco-hecho-a', 'bereiding', 'poco hecho/-a', ['weinig doorbakken', 'kort gebakken'], 'adj',
+    { note: 'hecho is het voltooid deelwoord van hacer.' }),
+  n(211, 'el-modo', 'bijwoord', 'el modo', ['de manier', 'de wijze'], 'm', 'sg'),
+  w(211, 'escoger', 'ww-dingen', 'escoger', ['uitkiezen', 'kiezen'], 'verb', { note: 'yo escojo: g wordt j vóór o.' }),
+  n(211, 'el-primero', 'restaurant', 'el primero', ['het voorgerecht'], 'm', 'sg', { note: 'Kort voor el primer plato.' }),
+  w(211, 'de-primero', 'restaurant', 'de primero', ['als voorgerecht'], 'other',
+    { note: '¿Qué va a tomar de primero? = Wat neemt u als voorgerecht?' }),
+  w(211, 'de-segundo', 'restaurant', 'de segundo', ['als hoofdgerecht'], 'other'),
+  w(211, 'un-poco-mas-de-agua', 'restaurant', 'un poco más de agua', ['(nog) een beetje water', 'wat meer water'], 'other'),
+  w(211, 'desear', 'ww-denken', 'desear', ['wensen'], 'verb',
+    { regular: true, note: '¿Qué desea? = Wat wenst u? (in een winkel of restaurant)' }),
+];
+
+const page212 = [
+  n(212, 'el-pedido', 'restaurant', 'el pedido', ['de bestelling'], 'm', 'sg'),
+  n(212, 'la-propina', 'restaurant', 'la propina', ['de fooi'], 'f', 'sg'),
+  w(212, 'en-negrita', 'opdrachtentaal', 'en negrita', ['vetgedrukt'], 'other'),
+  w(212, 'contable', 'opdrachtentaal', 'contable', ['telbaar'], 'adj'),
+  w(212, 'incontable', 'opdrachtentaal', 'incontable', ['ontelbaar'], 'adj'),
+  w(212, 'salado-a', 'bereiding', 'salado/-a', ['zout', 'gezouten'], 'adj'),
+  w(212, 'dulce', 'bereiding', 'dulce', ['zoet'], 'adj'),
+  n(212, 'el-chiste', 'ww-praten', 'el chiste', ['de mop', 'de grap'], 'm', 'sg',
+    { note: 'contar un chiste = een mop vertellen' }),
+  w(212, 'desordenadamente', 'opdrachtentaal', 'desordenadamente', ['in willekeurige volgorde', 'wanordelijk', 'door elkaar'], 'adv'),
+  w(212, 'levantar', 'ww-overig', 'levantar', ['optillen', 'opsteken'], 'verb',
+    { regular: true, note: 'levantar la mano = je hand opsteken. Met se: levantarse = opstaan.' }),
+  w(212, 'comestible', 'eigenschappen', 'comestible', ['eetbaar'], 'adj'),
+  w(212, 'equivocarse', 'ww-denken', 'equivocarse', ['zich vergissen'], 'verb',
+    { note: 'Me he equivocado. = Ik heb me vergist.' }),
+  w(212, 'reparar', 'ww-overig', 'reparar', ['repareren', 'herstellen'], 'verb', { regular: true }),
+  w(212, 'definitivo-a', 'eigenschappen', 'definitivo/-a', ['definitief', 'uiteindelijk'], 'adj'),
+  n(212, 'el-la-visitante', 'mensen', 'el / la visitante', ['de bezoeker', 'de bezoekster'], null, 'sg'),
+  n(212, 'el-la-chileno-a', 'mensen', 'el / la chileno/-a', ['de Chileen', 'de Chileense'], null, 'sg'),
+  n(212, 'la-longitud', 'aardrijkskunde', 'la longitud', ['de lengte'], 'f', 'sg'),
+  w(212, 'recordar', 'ww-denken', 'recordar', ['doen denken aan', 'herinneren aan', 'zich herinneren'], 'verb', {
+    regular: false, change: 'o → ue',
+    note: 'Chile me recuerda a Noruega. = Chili doet me denken aan Noorwegen.',
+  }),
+  n(212, 'el-sahara', 'aardrijkskunde', 'el Sáhara', ['de Sahara'], 'm', 'sg'),
+  w(212, 'noruega', 'aardrijkskunde', 'Noruega', ['Noorwegen'], 'noun'),
+  n(212, 'el-desierto', 'aardrijkskunde', 'el desierto', ['de woestijn'], 'm', 'sg', { emoji: '🏜️' }),
+  w(212, 'seco-a', 'weer', 'seco/-a', ['droog'], 'adj'),
+  n(212, 'el-extremo', 'aardrijkskunde', 'el extremo', ['het uiteinde'], 'm', 'sg'),
+  n(212, 'la-patagonia', 'aardrijkskunde', 'la Patagonia', ['Patagonië'], 'f', 'sg'),
+  n(212, 'el-fiordo', 'aardrijkskunde', 'el fiordo', ['het fjord'], 'm', 'sg'),
+  n(212, 'el-glaciar', 'aardrijkskunde', 'el glaciar', ['de gletsjer'], 'm', 'sg'),
+  n(212, 'la-colonia', 'dieren-en-planten', 'la colonia', ['de kolonie'], 'f', 'sg',
+    { note: 'una colonia de pingüinos' }),
+  n(212, 'el-pinguino', 'dieren-en-planten', 'el pingüino', ['de pinguïn'], 'm', 'sg', { emoji: '🐧' }),
+  n(212, 'la-isla-de-pascua', 'aardrijkskunde', 'la Isla de Pascua', ['Paaseiland'], 'f', 'sg'),
+  w(212, 'misterioso-a', 'eigenschappen', 'misterioso/-a', ['geheimzinnig', 'mysterieus'], 'adj'),
+  w(212, 'milenario-a', 'eigenschappen', 'milenario/-a', ['duizenden jaren oud', 'heel oud', 'eeuwenoud'], 'adj'),
+  n(212, 'los-moai', 'plaatsen-en-natuur', 'los moái', ['de moai', 'de moai-beelden'], 'm', 'pl',
+    { note: 'De stenen beelden op Paaseiland.' }),
+  n(212, 'el-punto-de-encuentro', AFSPREKEN, 'el punto de encuentro', ['het trefpunt', 'de ontmoetingsplaats'], 'm', 'sg'),
+  n(212, 'la-fundacion', 'plaatsen-en-natuur', 'la fundación', ['de stichting', 'de oprichting'], 'f', 'sg'),
+  n(212, 'el-la-poeta', 'mensen', 'el / la poeta', ['de dichter', 'de dichteres'], null, 'sg',
+    { note: 'Voor een vrouw zegt men ook la poetisa.' }),
+  w(212, 'intenso-a', 'eigenschappen', 'intenso/-a', ['intens', 'intensief', 'bruisend'], 'adj'),
+  w(212, 'hacer-windsurf', 'sport', 'hacer windsurf', ['windsurfen'], 'verb'),
+  w(212, 'mercurio', 'mensen', 'Mercurio', ['Mercurius'], 'noun', { note: 'De Romeinse bode van de goden.' }),
+  n(212, 'la-epoca-colonial', 'tijd-en-uur', 'la época colonial', ['de koloniale tijd'], 'f', 'sg'),
+  w(212, 'hay-que', 'ww-denken', 'hay que', ['je moet', 'men moet'], 'other',
+    { note: 'hay que + infinitief: Hay que reservar. = Je moet reserveren.' }),
+  w(212, 'fresco-a', 'bereiding', 'fresco/-a', ['vers', 'fris'], 'adj'),
+  n(212, 'la-madera', 'meubels', 'la madera', ['het hout'], 'f', 'sg', { emoji: '🪵' }),
+  n(212, 'la-invitacion', AFSPREKEN, 'la invitación', ['de uitnodiging'], 'f', 'sg'),
+  w(212, 'saber-mas-de', 'ww-leren', 'saber más (de)', ['meer te weten komen (over)', 'meer weten (over)'], 'verb'),
+  w(212, 'ambos-as', 'onbepaalde-voornaamwoorden', 'ambos/-as', ['beide', 'beiden'], 'other',
+    { note: 'Ambos hablan español. = Ze spreken allebei Spaans.' }),
+  n(212, 'la-habilidad', 'ww-leren', 'la habilidad', ['de vaardigheid'], 'f', 'sg'),
+  n(212, 'el-conocimiento', 'ww-leren', 'el conocimiento', ['de kennis'], 'm', 'sg'),
+  n(212, 'el-permiso', 'ww-denken', 'el permiso', ['de toestemming'], 'm', 'sg',
+    { note: 'Con permiso. = Mag ik even (passeren)?' }),
+  w(212, 'conmigo', AFSPREKEN, 'conmigo', ['met mij'], 'other', { note: 'Niet: con mí. Zo ook contigo = met jou.' }),
+];
+
+const page213 = [
+  n(213, 'la-exposicion', 'vrije-tijd', 'la exposición', ['de tentoonstelling'], 'f', 'sg'),
+];
+
+export default {
+  atoms: [...page210, ...page211, ...page212, ...page213],
+};
