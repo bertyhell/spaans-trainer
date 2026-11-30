@@ -1100,3 +1100,4 @@ textarea.answer-input { padding: 10px 14px; resize: vertical; font: inherit; fon
   box-shadow: 0 6px 18px rgba(0, 0, 0, .25);
 }
 .gloss-pop div + div { margin-top: 4px; padding-top: 4px; border-top: 1px solid color-mix(in srgb, var(--bg) 25%, transparent); }
+.link-btn--block { display: block; margin: 16px auto 0; }

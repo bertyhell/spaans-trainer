@@ -7,6 +7,7 @@
 
 import { el, accentBar } from '../dom.js';
 import { checkAnswer, normalize, stripAccents } from '../check.js';
+import { players, cantListen } from '../listenUi.js';
 
 const words = s => normalize(s).split(' ').filter(Boolean);
 const MIN_WORDS = 3;
@@ -59,15 +60,10 @@ export default {
 
   render(item, root, ctx) {
     const { atom } = item;
-    const play = (rate) => ctx.speech.speak(atom.es, rate ? { rate } : undefined);
-
     root.append(
-      el('p', { class: 'q-instruction' }, 'Dictee: schrijf op wat je hoort'),
-      el('div', { class: 'q-prompt q-prompt--audio' },
-        el('button', { class: 'play-big', type: 'button', 'aria-label': 'Speel opnieuw af', onclick: () => play() }, '🔊'),
-        el('button', { class: 'play-slow', type: 'button', 'aria-label': 'Speel traag af', onclick: () => play(0.6) }, '🐢')),
+      el('p', { class: 'q-instruction' }, 'Dictee: schrijf de hele zin op die je hoort'),
+      players(atom.es, ctx.speech),
     );
-    setTimeout(() => play(), 250);
 
     const input = el('textarea', {
       class: 'answer-input answer-input--long', lang: 'es', rows: 2,
@@ -76,7 +72,7 @@ export default {
       oninput: () => ctx.ready(input.value.trim().length > 0),
       onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); ctx.submit(); } },
     });
-    root.append(input, accentBar(input, () => ctx.ready(input.value.trim().length > 0)));
+    root.append(input, accentBar(input, () => ctx.ready(input.value.trim().length > 0)), cantListen(ctx));
 
     return {
       focus() { input.focus(); },

@@ -21,7 +21,8 @@ import multipleChoice from './multipleChoice.js';
 import typeAnswer from './typeAnswer.js';
 import articlePicker from './articlePicker.js';
 import fillGap from './fillGap.js';
-import wordBank from './wordBank.js';
+import wordBank, { listenBuild } from './wordBank.js';
+import { listeningPaused } from '../listenPause.js';
 import accents from './accents.js';
 import oddOneOut from './oddOneOut.js';
 import irregularVerb from './irregularVerb.js';
@@ -66,6 +67,7 @@ export const TYPES = [
   verbSort,
   fillGap,
   wordBank,
+  listenBuild,
   conjugationGrid,
   conjugationSingle,
   conjugationType,
@@ -113,6 +115,7 @@ const WEIGHTS = {
   multipleChoice: 2,
   fillGap: 3,
   wordBank: 2,
+  listenBuild: 2,
   listenType: 2,
   listenChoose: 2,
   conjugationSingle: 2,
@@ -167,7 +170,7 @@ const WEIGHTS = {
  * moet opschrijven. Vormen zonder `mode` zitten ertussenin. */
 const RECOGNIZE = new Set([
   'multipleChoice', 'articlePicker', 'oddOneOut', 'irregularVerb', 'verbType', 'verbSort',
-  'listenChoose', 'conjugationSingle', 'dialogueMeaning', 'stressTap',
+  'listenChoose', 'listenBuild', 'conjugationSingle', 'dialogueMeaning', 'stressTap',
   'tenseSpot', 'personSpot', 'conjugationMeaning', 'dialogueOrder', 'emojiPick', 'trueFalse', 'sentenceMeaning', 'pickSentence',
   'contextMeaning', 'confusionPair', 'minimalPair', 'numeralRead', 'numeralListen',
 ]);
@@ -188,10 +191,16 @@ export function weightFor(typeId, box) {
   return base;
 }
 
+/** De vormen waarin je iets hoort en moet verstaan. Samen de luisterles,
+ * en samen een kwartier weg na "ik kan nu niet luisteren". */
+export const LISTEN_TYPES = ['listenBuild', 'dictation', 'listenType', 'listenChoose', 'numeralListen', 'minimalPair'];
+
 /** Alle vormen waarin dit item getoond kan worden. env.onlyTypes beperkt de keuze (spreekmodus). */
 export function supportedFor(item, env) {
+  const paused = listeningPaused();
   return TYPES.filter(t => {
     if (env.onlyTypes && !env.onlyTypes.includes(t.id)) return false;
+    if (paused && LISTEN_TYPES.includes(t.id)) return false;
     try { return t.supports(item, env); }
     catch { return false; }
   });

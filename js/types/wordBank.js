@@ -11,6 +11,7 @@ import { checkAnswer, isKnownWord } from '../check.js';
 import { allAtoms, conjugationFamily, conjugationsOfForm } from '../data.js';
 import * as storage from '../storage.js';
 import * as audio from '../audio.js';
+import { players, cantListen } from '../listenUi.js';
 
 /** Losse woorden. */
 export const tokenize = s => s.trim().split(/\s+/).filter(Boolean);
@@ -59,29 +60,49 @@ function decoys(words, n) {
   return [...out].slice(0, n);
 }
 
+const fitsBank = a => { const n = tokenize(a.es).length; return n >= 3 && n <= 9; };   // korter is triviaal, langer past niet op een gsm
+
 export default {
   id: 'wordBank',
   label: 'Zin bouwen',
 
   supports(item) {
     const a = item.atom;
-    if (a.kind !== 'sentence' && a.kind !== 'lyric') return false;
-    const n = tokenize(a.es).length;
-    return n >= 3 && n <= 9;   // korter is triviaal, langer past niet op een gsm
+    return (a.kind === 'sentence' || a.kind === 'lyric') && fitsBank(a);
   },
 
-  render(item, root, ctx) {
+  render: (item, root, ctx) => renderBank(item, root, ctx, { listen: false }),
+};
+
+/* Luister en bouw: de makkelijke luisteroefening. Je hoort de zin en kiest
+ * de woorden; de moeilijke variant (alles zelf typen) is het dictee. */
+export const listenBuild = {
+  id: 'listenBuild',
+  label: 'Luister en bouw',
+
+  supports(item, { speech }) {
+    const a = item.atom;
+    return (a.kind === 'sentence' || a.kind === 'dialogue') && fitsBank(a) && speech.available();
+  },
+
+  render: (item, root, ctx) => renderBank(item, root, ctx, { listen: true }),
+};
+
+function renderBank(item, root, ctx, { listen }) {
     const { atom } = item;
     const words = tokenize(atom.es).map(bare).filter(Boolean);
     words[0] = uncap(words[0]);
     const extra = storage.getProgress(item.key).box >= 3 ? decoys(words, words.length > 5 ? 2 : 1) : [];
     const chosen = [];
 
-    root.append(
+    root.append(...(listen ? [
+      el('p', { class: 'q-instruction' }, 'Luister en tik de woorden die je hoort'),
+      players(atom.es, ctx.speech),
+    ] : [
       el('p', { class: 'q-instruction' }, 'Bouw de Spaanse zin'),
       el('div', { class: 'q-prompt q-prompt--sentence' },
         el('span', { class: 'q-word' }, atom.nl)),
-    );
+    ]));
     if (extra.length) {
       root.append(el('p', { class: 'q-hint' },
         extra.length === 1 ? 'Eén tegel is te veel.' : `${extra.length} tegels zijn te veel.`));
@@ -90,6 +111,7 @@ export default {
     const answerRow = el('div', { class: 'wordbank-answer', role: 'group', 'aria-label': 'Jouw zin' });
     const bankRow = el('div', { class: 'wordbank-bank', role: 'group', 'aria-label': 'Woorden' });
     root.append(answerRow, bankRow);
+    if (listen) root.append(cantListen(ctx));
 
     // Tegels krijgen een vaste index, zodat dezelfde woordvorm twee keer kan
     // voorkomen zonder dat de verkeerde tegel terugspringt.
@@ -192,7 +214,7 @@ export default {
         [...answerRow.children, ...bankRow.children].forEach(b => { b.disabled = true; });
         const sb = speakerButton(atom.es, ctx.speech);
         if (sb) answerRow.after(el('div', { class: 'wordbank-play' }, sb));
+        if (listen && atom.nl) root.append(el('p', { class: 'q-hint' }, atom.nl));
       },
     };
-  },
-};
+}

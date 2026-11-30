@@ -8,7 +8,7 @@ import * as speech from './speech.js';
 import * as audio from './audio.js';
 import { el, clear, speakerButton, FLAGS } from './dom.js';
 import { Session, itemsForThemes, itemsForMistakes, itemsForReview, REVIEW_MIN } from './session.js';
-import { supportedFor } from './types/index.js';
+import { supportedFor, LISTEN_TYPES } from './types/index.js';
 import { MatchRound } from './matchRound.js';
 import * as flashcards from './flashcards.js';
 import { VERSION } from './version.js';
@@ -299,15 +299,17 @@ function refreshSelection() {
 /* De spreekmodus: enkel nazeggen, met een eigen doos per zin of woord, en
  * buiten de foutenlijst van de gewone lessen. */
 const SPEAK_ENV = { speakMode: true, onlyTypes: ['repeat'], noMistakes: true };
+/* De luisterles: enkel vormen waarin je hoort en verstaat. */
+const LISTEN_ENV = { listenMode: true, onlyTypes: LISTEN_TYPES };
 
-function startLesson(themeIds, { items = itemsForThemes(themeIds), mistakes = false, review = false, speak = false } = {}) {
+function startLesson(themeIds, { items = itemsForThemes(themeIds), mistakes = false, review = false, speak = false, listen = false } = {}) {
   audio.arm();
   speech.arm();
-  const lessonEnv = speak ? { ...env, ...SPEAK_ENV } : env;
+  const lessonEnv = speak ? { ...env, ...SPEAK_ENV } : listen ? { ...env, ...LISTEN_ENV } : env;
   if (env.forceType && !speak) items = items.filter(i => supportedFor(i, env).some(t => t.id === env.forceType));
 
   // Een gemengde toets: evenveel woorden als werkwoorden, grammatica en vaardigheden.
-  const balanced = !mistakes && !review && !speak && themeIds.some(id => data.getTheme(id)?.balanced);
+  const balanced = !mistakes && !review && !speak && !listen && themeIds.some(id => data.getTheme(id)?.balanced);
   session = new Session({ items, size: lessonSize(), env: lessonEnv, balanced, intros: !speak });
   // Wie oefent, wil dat de voortgang blijft: vraag de browser ze niet op te ruimen.
   storage.persist();
@@ -316,11 +318,11 @@ function startLesson(themeIds, { items = itemsForThemes(themeIds), mistakes = fa
     toast('Geen oefeningen gevonden voor deze selectie.');
     return;
   }
-  lastLesson = { themes: themeIds, mistakes, review, speak };
+  lastLesson = { themes: themeIds, mistakes, review, speak, listen };
   // Een fouten- of herhalingsles hangt niet aan thema's. Het beheersingskaartje
   // toont dan de onderdelen waar de vragen uit komen (of de aangevinkte, bij fouten).
   const fromQueue = () => [...new Set(session.queue.map(i => i.atom.theme))];
-  trackMastery(review || speak ? fromQueue()
+  trackMastery(review || speak || listen ? fromQueue()
     : mistakes ? (selected.size ? [...selected] : fromQueue())
     : themeIds);
   $('#result-mastery-card').hidden = speak;
@@ -355,11 +357,17 @@ function nextQuestion() {
     submit: () => { if (!answered && !btn.disabled) doCheck(); },
     // Overslaan zonder te bewaren, bv. wie nu niet hardop kan spreken. Die
     // keuze geldt voor de rest van de les.
-    skip: ({ noSpeaking = false, quiet = false } = {}) => {
+    skip: ({ noSpeaking = false, noListening = false, quiet = false } = {}) => {
       if (answered) return;
       if (noSpeaking) session.env.noSpeaking = true;
+      // Een kwartier geen luistervragen, ook in volgende lessen.
+      if (noListening) speech.pauseListening();
       speech.stop();
-      if (!quiet) toast(noSpeaking ? 'Overgeslagen — deze les vraagt niets meer hardop.' : 'Overgeslagen.');
+      if (!quiet) {
+        toast(noSpeaking ? 'Overgeslagen — deze les vraagt niets meer hardop.'
+          : noListening ? `Overgeslagen — ${speech.LISTEN_PAUSE_MINUTES} minuten geen luisteroefeningen.`
+          : 'Overgeslagen.');
+      }
       // Een geweigerde microfoon: eerst de melding laten lezen.
       setTimeout(() => { session.skip(); nextQuestion(); }, quiet ? 1600 : 0);
       answered = true;
@@ -1303,6 +1311,42 @@ async function downloadVoice() {
   }
 }
 
+/* ------------------------------------------------------------------ */
+/* Luisterles                                                          */
+/* ------------------------------------------------------------------ */
+
+/** Wat je in de luisterles hoort: de geselecteerde onderdelen, of anders alle zinnen. */
+function itemsForListening(themeIds) {
+  const listenEnv = { ...env, ...LISTEN_ENV };
+  const base = themeIds.length
+    ? data.itemsFor(themeIds.flatMap(id => data.atomsForTheme(id)))
+    : data.itemsFor(data.allAtoms().filter(a => a.kind === 'sentence' || a.kind === 'dialogue'));
+  const seen = new Set();
+  return base.filter(i => !seen.has(i.key) && seen.add(i.key) && supportedFor(i, listenEnv).length > 0);
+}
+
+function startListenMode() {
+  audio.arm();
+  speech.arm();
+  if (!speech.available()) {
+    toast('Er is geen Spaanse stem op dit toestel: luisteren lukt hier niet.', 4000);
+    return;
+  }
+  if (speech.listeningPaused()) {
+    toast(`Je zette de luisteroefeningen even op pauze. Ze komen vanzelf terug.`, 3500, {
+      label: 'Toch luisteren', run: () => { speech.pauseListening(0); startListenMode(); },
+    });
+    return;
+  }
+  const themes = [...selected];
+  const items = itemsForListening(themes);
+  if (!items.length) {
+    toast('Niets om naar te luisteren in deze selectie.');
+    return;
+  }
+  startLesson(themes, { items, listen: true });
+}
+
 async function startSpeakMode() {
   audio.arm();
   speech.arm();
@@ -1466,6 +1510,7 @@ function wire() {
   $('#btn-start-mistakes').addEventListener('click', startMistakesLesson);
   $('#btn-start-review').addEventListener('click', startReviewLesson);
   $('#btn-start-speak').addEventListener('click', startSpeakMode);
+  $('#btn-start-listen').addEventListener('click', startListenMode);
   $('#btn-start-speak').hidden = !voice.supported();
   $('#btn-result-mistakes').addEventListener('click', startMistakesLesson);
   $('#btn-again').addEventListener('click', () => {
@@ -1473,6 +1518,7 @@ function wire() {
     if (lastLesson?.mistakes) return startMistakesLesson();
     if (lastLesson?.review) return startReviewLesson();
     if (lastLesson?.speak) return startSpeakMode();
+    if (lastLesson?.listen) return startListenMode();
     const themes = lastLesson?.themes ?? [...selected];
     themes.length ? startLesson(themes) : show('screen-start');
   });

@@ -12,6 +12,9 @@
 import * as storage from './storage.js';
 import { speakable } from './check.js';
 import * as neural from './voice/index.js';
+import { listeningPaused } from './listenPause.js';
+
+export { pauseListening, listeningPaused, LISTEN_PAUSE_MINUTES } from './listenPause.js';
 
 const synth = window.speechSynthesis ?? null;
 let voice = null;
@@ -79,10 +82,19 @@ function browserSpeak(text, rate) {
   synth.speak(u);
 }
 
-export function speak(text, { rate = 0.9 } = {}) {
+/** Trage versie: elk woord los, met een korte pauze ertussen (een komma
+ * geeft in beide stemmen een adempauze), en iets trager uitgesproken. */
+export const slowText = text => text.split(/\s+/)
+  .map(w => w.replace(/^[¿¡"«(]+|[.,;:!?"»)…]+$/g, ''))
+  .filter(Boolean).join(', ');
+
+export const SLOW_RATE = 0.65;
+
+export function speak(text, { rate = 0.9, slow = false } = {}) {
   if (storage.get().settings.speech === false) return;
   // "el frigo(rífico)" of "sencillo/-a" hardop voorlezen klinkt nergens naar.
-  const say = speakable(text);
+  let say = speakable(text);
+  if (slow) { say = slowText(say); rate = Math.min(rate, SLOW_RATE); }
   if (usesNeural()) {
     synth?.cancel();
     neural.say(say, { rate }).catch(() => browserSpeak(say, rate));
@@ -95,3 +107,6 @@ export function stop() {
   synth?.cancel();
   neural.stop();
 }
+
+/** Kunnen er nu luisteroefeningen komen? */
+export const listenable = () => available() && !listeningPaused();

@@ -6,19 +6,10 @@ import { el, shuffle, sample, accentBar, optionList } from '../dom.js';
 import { siblings } from '../data.js';
 import { checkAnswer } from '../check.js';
 import { hintLadder } from '../hintLadder.js';
+import { players, cantListen } from '../listenUi.js';
 
 const ACCENT_KEYS = ['á', 'é', 'í', 'ó', 'ú', 'ñ'];
 
-/** Grote afspeelknop; speelt meteen af bij het tonen van de vraag. */
-function player(text, speech, label = 'Speel opnieuw af') {
-  const btn = el('button', {
-    class: 'play-big', type: 'button', 'aria-label': label,
-    onclick: () => speech.speak(text),
-  }, '🔊');
-  // De les start vanuit een tik, dus autoplay is hier toegestaan.
-  setTimeout(() => speech.speak(text), 250);
-  return btn;
-}
 
 export const listenType = {
   id: 'listenType',
@@ -34,7 +25,7 @@ export const listenType = {
 
     root.append(
       el('p', { class: 'q-instruction' }, 'Wat hoor je? Typ het in het Spaans.'),
-      el('div', { class: 'q-prompt q-prompt--audio' }, player(atom.es, ctx.speech)),
+      players(atom.es, ctx.speech),
     );
 
     const input = el('input', {
@@ -48,7 +39,7 @@ export const listenType = {
 
     root.append(accentBar(input, () => ctx.ready(true), ACCENT_KEYS));
     const hint = hintLadder(atom.es);
-    root.append(hint.node);
+    root.append(hint.node, cantListen(ctx));
 
     return {
       focus() { input.focus(); },
@@ -82,11 +73,11 @@ export const listenChoose = {
 
     root.append(
       el('p', { class: 'q-instruction' }, 'Wat betekent wat je hoort?'),
-      el('div', { class: 'q-prompt q-prompt--audio' }, player(atom.es, ctx.speech)),
+      players(atom.es, ctx.speech),
     );
 
     const opts = optionList(options, { onChoose: () => ctx.ready(true) });
-    root.append(opts.list);
+    root.append(opts.list, cantListen(ctx));
 
     return {
       focus: opts.focus,

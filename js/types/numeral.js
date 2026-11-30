@@ -11,6 +11,7 @@
  * Zie js/numerals.js voor het rekenwerk. */
 
 import { el, shuffle, optionList, accentBar } from '../dom.js';
+import { cantListen } from '../listenUi.js';
 import { checkAnswer } from '../check.js';
 import { generate, isDigits, confusables, DIGIT_PLACEHOLDER } from '../numerals.js';
 import { hintLadder } from '../hintLadder.js';
@@ -137,7 +138,7 @@ export const numeralListen = {
       lang: 'nl', placeholder: `bv. ${DIGIT_PLACEHOLDER[sample.kind]}`, label: 'In cijfers',
       inputmode: sample.kind === 'number' || sample.kind === 'year' ? 'numeric' : 'decimal',
     });
-    root.append(input);
+    root.append(input, cantListen(ctx));
 
     return {
       focus() { input.focus(); },

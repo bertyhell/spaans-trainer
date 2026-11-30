@@ -33,6 +33,8 @@ const ASSETS = [
   './js/flashcards.js',
   './js/hints.js',
   './js/speech.js',
+  './js/listenPause.js',
+  './js/listenUi.js',
   './js/audio.js',
   './js/sortBoard.js',
   './js/hintLadder.js',

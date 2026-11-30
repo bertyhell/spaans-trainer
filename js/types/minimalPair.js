@@ -9,6 +9,7 @@
  * de cursus zelf (data.minimalPartners); zonder Spaanse stem valt de vorm weg. */
 
 import { el, shuffle, optionList } from '../dom.js';
+import { cantListen } from '../listenUi.js';
 import { minimalPartners, bareEs } from '../data.js';
 import { describeForm } from './conjugation.js';
 
@@ -51,7 +52,7 @@ export default {
 
     const options = shuffle([me, other]);
     const opts = optionList(options.map(o => ({ value: o.es, label: o.label })), { lang: 'es', onChoose: () => ctx.ready(true) });
-    root.append(opts.list);
+    root.append(opts.list, cantListen(ctx));
 
     return {
       focus: opts.focus,
