@@ -31,6 +31,7 @@ export function normalize(s) {
     .replace(/[“”]/g, '"')
     .replace(/…|\.\.\./g, ' ')
     .replace(/[¿¡!?,;:]/g, ' ')
+    .replace(/\.+(?=\s)/g, ' ')   // punt tussen twee zinnen: "puedo. ¿Y" → "puedo y"
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/\.+$/, '')
