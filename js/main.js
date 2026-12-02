@@ -34,7 +34,7 @@ let answered = false;
 let match = null;
 let matchPick = { left: null, right: null };
 let lastMode = 'lesson';   // bepaalt wat 'Nog een les' opnieuw start
-let lastLesson = null;     // { themes, mistakes, review, speak, listen } van de laatste les
+let lastLesson = null;     // { themes, mistakes, review, speak, listen, kinds } van de laatste les
 let lastRound = [];        // de onderdelen van de laatste koppel- of kaartenronde
 let lastRowId = null;      // vakje van het laatst aangeraakte onderdeel op het startscherm
 
@@ -185,7 +185,11 @@ function renderKinds() {
         el('span', { class: 'row-emoji' }, kind.emoji),
         el('span', { class: 'row-text' },
           el('span', { class: 'row-title' }, kind.label),
-          el('span', { class: 'row-meta' }, disabled ? 'kan niet in deze browser' : kind.meta))));
+          el('span', { class: 'row-meta' }, disabled ? 'kan niet in deze browser' : kind.meta))),
+      el('button', {
+        class: 'row-go', type: 'button', disabled, 'aria-label': `Oefen enkel ${kind.label.toLowerCase()}`,
+        onclick: () => startKind(kind.id),
+      }, '▶'));
   }));
 
   const all = el('input', {
@@ -357,16 +361,23 @@ function setTristate(box, themeIds) {
 /* De volledige koppelronde heeft minstens twee kolommen van vijf nodig om zinvol te zijn. */
 const MATCH_MIN = 6;
 
+/** De aangevinkte onderdelen, of alles als er niets aangevinkt is. */
+const practiceThemes = () => selected.size
+  ? [...selected]
+  : data.tree().flatMap(g => g.themes.map(t => t.id));
+
 function refreshSelection() {
   storage.setSelection(selected);
-  const themes = [...selected];
+  const themes = practiceThemes();
   const atoms = themes.flatMap(id => data.atomsForTheme(id));
   const vocab = atoms.filter(a => a.kind === 'vocab').length;
   const parts = `${themes.length} ${themes.length === 1 ? 'onderdeel' : 'onderdelen'}`;
   const sole = soleKind();
 
   let ready = atoms.length > 0;
-  let summary = ready ? `${parts} · ${atoms.length} oefeningen` : 'Niets geselecteerd';
+  let summary = !ready ? 'Geen oefeningen'
+    : selected.size ? `${parts} · ${atoms.length} oefeningen`
+    : `Niets geselecteerd: alles · ${atoms.length} oefeningen`;
   if (!enabledKinds().length) {
     ready = false;
     summary = 'Vink minstens één soort oefening aan';
@@ -400,25 +411,33 @@ const LISTEN_ENV = { listenMode: true, onlyTypes: LISTEN_TYPES };
  * soorten: één soort met een eigen scherm krijgt dat scherm, anders een les
  * met enkel vormen van die soorten.
  */
-function startPractice(themeIds) {
-  switch (soleKind()) {
+function startPractice(themeIds, kinds = enabledKinds()) {
+  switch (kinds.length === 1 ? kinds[0] : null) {
     case 'match': return startMatch(themeIds);
     case 'flash': return startFlash(themeIds);
     case 'listen': return startListenMode(themeIds);
     case 'speak': return startSpeakMode(themeIds);
-    default: return startLesson(themeIds);
+    default: return startLesson(themeIds, { kinds });
   }
 }
 
-/** De vormen die een gewone les mag kiezen. ?type= in de adresbalk gaat voor. */
-function kindsEnv() {
-  return env.forceType ? env : { ...env, onlyTypes: typesForKinds(enabledKinds()) };
+/** ▶ bij een soort: enkel die soort, met de aangevinkte onderdelen. De
+ *  vakjes blijven zoals ze staan. */
+function startKind(kindId) {
+  // Luisteren en spreken kennen hun eigen 'alle zinnen' zonder selectie.
+  const themes = selected.size || kindId === 'listen' || kindId === 'speak' ? [...selected] : practiceThemes();
+  startPractice(themes, [kindId]);
 }
 
-function startLesson(themeIds, { items = itemsForThemes(themeIds), mistakes = false, review = false, speak = false, listen = false } = {}) {
+/** De vormen die een gewone les mag kiezen. ?type= in de adresbalk gaat voor. */
+function kindsEnv(kinds) {
+  return env.forceType ? env : { ...env, onlyTypes: typesForKinds(kinds) };
+}
+
+function startLesson(themeIds, { items = itemsForThemes(themeIds), mistakes = false, review = false, speak = false, listen = false, kinds = enabledKinds() } = {}) {
   audio.arm();
   speech.arm();
-  const lessonEnv = speak ? { ...env, ...SPEAK_ENV } : listen ? { ...env, ...LISTEN_ENV } : kindsEnv();
+  const lessonEnv = speak ? { ...env, ...SPEAK_ENV } : listen ? { ...env, ...LISTEN_ENV } : kindsEnv(kinds);
   if (env.forceType && !speak) items = items.filter(i => supportedFor(i, env).some(t => t.id === env.forceType));
 
   // Een gemengde toets: evenveel woorden als werkwoorden, grammatica en vaardigheden.
@@ -428,11 +447,11 @@ function startLesson(themeIds, { items = itemsForThemes(themeIds), mistakes = fa
   storage.persist();
 
   if (!session.total) {
-    const filtered = !speak && !listen && enabledKinds().length < KINDS.length;
-    toast(filtered ? 'Geen oefeningen van de aangevinkte soorten in deze selectie.' : 'Geen oefeningen gevonden voor deze selectie.', 3000);
+    const filtered = !speak && !listen && kinds.length < KINDS.length;
+    toast(filtered ? 'Geen oefeningen van deze soort in deze selectie.' : 'Geen oefeningen gevonden voor deze selectie.', 3000);
     return;
   }
-  lastLesson = { themes: themeIds, mistakes, review, speak, listen };
+  lastLesson = { themes: themeIds, mistakes, review, speak, listen, kinds };
   // Een fouten- of herhalingsles hangt niet aan thema's. Het beheersingskaartje
   // toont dan de onderdelen waar de vragen uit komen (of de aangevinkte, bij fouten).
   const fromQueue = () => [...new Set(session.queue.map(i => i.atom.theme))];
@@ -1555,7 +1574,7 @@ function applyMotionPreference() {
 /* ------------------------------------------------------------------ */
 
 function wire() {
-  $('#btn-start').addEventListener('click', () => startPractice([...selected]));
+  $('#btn-start').addEventListener('click', () => startPractice(practiceThemes()));
   // Onthoud welk onderdeel het laatst aangevinkt of meteen gestart werd.
   const rememberRow = e => {
     const box = e.target.closest('.row')?.querySelector('.row-check');
@@ -1617,7 +1636,8 @@ function wire() {
     if (lastLesson?.speak) return startSpeakMode(lastLesson.themes);
     if (lastLesson?.listen) return startListenMode(lastLesson.themes);
     const themes = lastLesson?.themes ?? [...selected];
-    themes.length ? startLesson(themes) : show('screen-start');
+    // Dezelfde soorten als de vorige les, ook als die met ▶ bij één soort startte.
+    themes.length ? startLesson(themes, { kinds: lastLesson?.kinds }) : show('screen-start');
   });
 
   $('#btn-report').addEventListener('click', async () => {
@@ -1737,6 +1757,18 @@ function wire() {
     toast('Voortgang gewist.');
     show('screen-start');
   });
+
+  // Ctrl+Enter (of Cmd+Enter) klikt altijd op de knop "Controleer"/"Verder",
+  // waar de focus ook staat. In de capture-fase, zodat een invoerveld de
+  // toets niet eerst zelf afhandelt.
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.repeat) return;
+    if ($('#dialog').open || !$('#screen-lesson').classList.contains('is-active')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const btn = $('#btn-check');
+    if (!btn.disabled && !(answered && nextLocked)) btn.click();
+  }, true);
 
   // Toetsenbord op de desktop: Enter bevestigt, cijfers kiezen een optie.
   document.addEventListener('keydown', e => {

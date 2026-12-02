@@ -147,7 +147,8 @@ ander woord zijn (*como*, *vino*) en namen midden in een zin (*Granada*) vallen 
 je aan wat je wil: luisteren, schrijven, zinnen bouwen, spreken, woorden koppelen,
 flashcards en meerkeuze (`KINDS` in `js/types/index.js`; elke oefenvorm hoort bij precies
 één soort). Lessen, ▶ bij een onderdeel, fouten oefenen en de herhaling kiezen dan enkel uit
-die vormen. In een les is koppelen één bord van tien woorden en een flashcard één kaart; staat
+die vormen; ▶ bij een soort start meteen een les met enkel die soort, zonder de vakjes te
+veranderen. In een les is koppelen één bord van tien woorden en een flashcard één kaart; staat
 één soort met een eigen scherm alleen aan, dan start ¡Vamos! dat scherm: de volledige
 koppelronde, de kaartenronde, de luisterles of de spreekmodus. Een flashcard beoordeel je zelf
 en verschuift daarom geen doos.
