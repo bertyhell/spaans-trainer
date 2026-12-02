@@ -1,5 +1,5 @@
 // Uploads the app to s3://bertyhell/projects/spaans-1-2/, overwriting what is there.
-// Credentials come from 1Password (item "spanish-trainer-updater-aws-s3-credentials") and are
+// Credentials come from 1Password (item "spanish-trainer-updater-aws-s3-credentials" in my.1password.com) and are
 // only passed to the aws cli through its environment, never written to disk.
 // Skips dot files/folders and everything matched by .gitignore.
 import { execFileSync } from 'node:child_process';
@@ -12,13 +12,14 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DEST = 's3://bertyhell/projects/spaans-1-2/';
 const REGION = 'eu-central-1';
 const OP_ITEM = 'spanish-trainer-updater-aws-s3-credentials';
+const OP_ACCOUNT = 'my.1password.com'; // personal account, not the default work one
 
 const run = (cmd, args, opts = {}) =>
   execFileSync(cmd, args, { cwd: ROOT, encoding: 'utf8', ...opts });
 
 function getCredentials() {
   const fields = JSON.parse(run('op', [
-    'item', 'get', OP_ITEM,
+    'item', 'get', OP_ITEM, '--account', OP_ACCOUNT,
     '--fields', 'label=username,label=password',
     '--reveal', '--format', 'json',
   ]));

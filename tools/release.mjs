@@ -51,6 +51,5 @@ console.log(`  cache: ${current} → vamos-${version}`);
 console.log(`  versie: ${oldNr} → ${newNr}`);
 console.log(`
   Publiceren:
-    aws s3 sync . s3://<bucket>/ --exclude '.git/*' --exclude 'tools/*' --delete
-  of duw de map naar de branch die GitHub Pages bedient.
+    npm run upload
 `);
