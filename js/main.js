@@ -1749,6 +1749,8 @@ function wire() {
     }
   });
 
+  $('#btn-update').addEventListener('click', checkForUpdate);
+
   $('#btn-reset').addEventListener('click', async () => {
     if (!await ask({
       title: 'Alle voortgang wissen?',
@@ -1845,6 +1847,40 @@ function wire() {
   });
 }
 
+/** Zet de knop "Zoeken naar nieuwe versie" na een zoektocht weer klaar. */
+function resetUpdateButton() {
+  const btn = $('#btn-update');
+  btn.disabled = false;
+  btn.textContent = 'Zoeken naar nieuwe versie';
+}
+
+/** Op vraag van de gebruiker: is er een nieuwere sw.js? Dan installeren en herladen. */
+async function checkForUpdate() {
+  const reg = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration().catch(() => null);
+  // Geen service worker (bv. file:// of lokaal zonder http): gewoon vers laden.
+  if (!reg) { location.reload(); return; }
+  const btn = $('#btn-update');
+  btn.disabled = true;
+  btn.textContent = 'Zoeken…';
+  try {
+    await reg.update();
+  } catch {
+    toast('Zoeken lukte niet — ben je offline?');
+    resetUpdateButton();
+    return;
+  }
+  if (!reg.installing && !reg.waiting) {
+    toast(`Je hebt al de nieuwste versie (${VERSION}).`);
+    resetUpdateButton();
+    return;
+  }
+  // De nieuwe versie neemt het over (skipWaiting + clients.claim); de
+  // controllerchange-handler in boot() herlaadt dan meteen.
+  updateRequested = true;
+  btn.textContent = 'Nieuwe versie laden…';
+}
+let updateRequested = false;
+
 async function boot() {
   $('#app-version').textContent = `Versie ${VERSION}`;
   try {
@@ -1879,6 +1915,7 @@ async function boot() {
     // te melden.
     const hadController = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (updateRequested) { location.reload(); return; }
       if (!hadController) return;
       toast('Er is een nieuwe versie.', 15000, { label: 'Herladen', run: () => location.reload() });
     });
