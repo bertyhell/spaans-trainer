@@ -275,10 +275,12 @@ export default {
       title: 'Verkorte vormen: buen, mal, gran, primer',
       ref: '',
       body: 'Vóór een mannelijk enkelvoudig zelfstandig naamwoord valt de -o weg: bueno → buen, malo → mal, primero → primer, tercero → tercer, alguno → algún, ninguno → ningún. '
-        + 'Grande wordt gran vóór elk enkelvoudig zelfstandig naamwoord, mannelijk of vrouwelijk.\n'
+        + 'Grande wordt gran en cualquiera wordt cualquier vóór elk enkelvoudig zelfstandig naamwoord, mannelijk of vrouwelijk. '
+        + 'In het meervoud en ná het zelfstandig naamwoord verkort er niets: los primeros días, un libro bueno.\n'
         + 'Es un buen libro. — Het is een goed boek. (maar: una buena playa)\n'
         + 'Vivo en el primer piso. — Ik woon op de eerste verdieping.\n'
-        + 'Madrid es una gran ciudad. — Madrid is een grote stad.',
+        + 'Madrid es una gran ciudad. — Madrid is een grote stad.\n'
+        + 'Cualquier comida me gusta. — Ik lust om het even welk eten.',
     },
     'gr.que-cual': {
       title: 'Qué of cuál?',

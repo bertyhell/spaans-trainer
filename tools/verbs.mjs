@@ -100,6 +100,7 @@ export const IRREGULAR = {
   pedir: 'e → i', repetir: 'e → i', servir: 'e → i', vestir: 'e → i',
   jugar: 'u → ue', almorzar: 'o → ue', resolver: 'o → ue',
   salir: 'yo salgo', conducir: 'yo conduzco', caer: 'yo caigo', construir: 'yo construyo',
+  nacer: 'yo nazco',
 };
 
 /* Regelmatig in de presente. Bewust weggelaten: reunir (reúno) en esquiar
@@ -127,4 +128,7 @@ export const REGULAR = new Set([
   // Regelmatig in de presente, met een onregelmatig voltooid deelwoord
   // (roto, cubierto, descubierto) of een spellingswissel (llegué).
   'llegar', 'romper', 'cubrir', 'descubrir',
+  // Uit de herhalingsoefeningen van test 2 (het verhaal van Elisa, datos
+  // biográficos): hun indefinido moet je kennen.
+  'brindar', 'celebrar', 'llamar', 'preparar', 'terminar', 'visitar',
 ]);

@@ -1,7 +1,8 @@
 /* Ezelsbruggetjes onder een fout antwoord.
  *
  * Twee bronnen. Per woord een handgeschreven `memo` (tools/memos.mjs): een
- * verwant woord of een herkomst. Daarnaast regels die voor een hele groep
+ * verwant woord of een herkomst; een zin of toetsvraag uit tools/content/ kan
+ * er ook een meebrengen. Daarnaast regels die voor een hele groep
  * gelden en die we hier uit het woord zelf afleiden: woorden op -ción zijn
  * vrouwelijk, -dor is een toestel, bij een laarswerkwoord vallen nosotros en
  * vosotros buiten de laars. Zo'n regel helpt meer dan het juiste antwoord
@@ -183,7 +184,14 @@ export function conjugationHint(atom) {
       const yo = bareForm(conjugatedForm(verb, 'indefinido', '1s'));
       if (yo && /[^é]e$/.test(yo)) {
         if (person === '3p' && /jeron$/.test(form)) return 'Na een j valt de i weg: dijeron, trajeron, condujeron (niet -jieron).';
+        if (inf === 'hacer' && person === '3s') return 'Sterke verleden tijd: hacer → hice, hiciste, hizo … Hizo met een z: met een c zou je "hico" lezen.';
+        if (inf === 'tener') return `Sterke verleden tijd: tener → tuve, tuviste, tuvo … zonder accenten, net als estuve en anduve.${person === '1s' ? ' Niet "tení".' : ''}`;
         return STRONG_PRETERITE;
+      }
+      // Een laarswerkwoord op -ar of -er is in de indefinido gewoon regelmatig.
+      const boot = end !== 'ir' && stemChange(verb);
+      if (boot) {
+        return `In de presente een laarswerkwoord (${boot.he}), maar in de indefinido verdwijnt de ${boot.to}: gewoon ${atom.form}. Enkel -ir-werkwoorden houden iets van de klankwissel.`;
       }
       if (end === 'ir' && (person === '3s' || person === '3p') && atom.irregular) {
         return '-ir-laarswerkwoorden veranderen in de indefinido alleen bij él en ellos: e → i, o → u (pidió, durmieron).';
@@ -191,6 +199,7 @@ export function conjugationHint(atom) {
       if (!atom.irregular) {
         if (person === '1p' && end !== 'er') return `nosotros is gelijk aan de presente (${form}): de context zegt of het verleden is.`;
         if (person === '1s' || person === '3s') return 'yo en él dragen de klemtoon op de uitgang, dus een accent: hablé, habló, comí, comió.';
+        if (person === '2s') return 'tú: -aste of -iste, zonder -s op het einde (niet "hablastes"). Elke andere tijd zet een -s achter tú, deze niet.';
         return end === 'ar'
           ? '-ar: -é, -aste, -ó, -amos, -asteis, -aron.'
           : '-er en -ir: -í, -iste, -ió, -imos, -isteis, -ieron.';
@@ -250,7 +259,8 @@ function formHint(expected) {
  */
 export function hintsFor(atom, { expected } = {}) {
   if (atom.kind === 'conjugation') return [conjugationHint(atom)].filter(Boolean);
-  if (['sentence', 'grammar', 'choice'].includes(atom.kind)) return [formHint(expected)].filter(Boolean);
+  // Een zin of toetsvraag kan een eigen ezelsbrug meebrengen (tools/content/).
+  if (['sentence', 'grammar', 'choice'].includes(atom.kind)) return [atom.memo, formHint(expected)].filter(Boolean);
   if (atom.kind !== 'vocab') return [];
   return [atom.memo, genderRule(atom), patternRule(atom), pluralRule(atom)]
     .filter(Boolean)

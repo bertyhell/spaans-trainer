@@ -135,8 +135,9 @@ export const REFLEXIVE = {
   levantarse: null, ducharse: null, bañarse: null, afeitarse: null, peinarse: null,
   lavarse: null, llamarse: null, casarse: null, cansarse: null, relajarse: null,
   marearse: null, marcharse: null,
-  pintarse: null,
+  pintarse: null, mudarse: null,
   acostarse: 'o → ue', despertarse: 'e → ie', divertirse: 'e → ie', vestirse: 'e → i',
+  sentarse: 'e → ie',
 };
 const PRONOUNS = ['me', 'te', 'se', 'nos', 'os', 'se'];
 const REFLEXIVE_TENSES = new Set(['presente', 'indefinido', 'imperfecto', 'futuro', 'perfecto']);

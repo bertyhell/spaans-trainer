@@ -71,7 +71,7 @@ const U1_WORDS = [
  * (el pronombre relativo, el futuro próximo) staan er niet in, net als bij
  * unidad 1. */
 
-const U2_WORDS = [
+export const U2_WORDS = [
   // p. 209
   'v.la-actividad-de-tiempo-libre', 'v.rechazar', 'v.la-propuesta', 'v.quedar-con', 'v.definir',
   'v.valorar', 'v.jugar-al-futbol', 'v.jugar-al-ajedrez', 'v.el-yoga', 'v.salir', 'v.el-coro',

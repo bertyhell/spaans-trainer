@@ -47,6 +47,7 @@ export const CONTENT_THEMES = [
   // balanced: een les trekt evenveel uit woorden, werkwoorden, grammatica en
   // vaardigheden (js/scheduler.js, drawBalanced).
   { id: 'examen-u1-estres', label: 'Primer test con estrés', emoji: '🎯', group: 'g-toetsen', balanced: true },
+  { id: 'examen-u2-estres', label: 'Segundo test con estrés', emoji: '🎯', group: 'g-toetsen', balanced: true },
   { id: 'examen-u1', label: 'Unidad 1 sin estrés', emoji: '🎓', group: 'g-toetsen' },
   { id: 'examen-u2', label: 'Unidad 2 sin estrés', emoji: '🎓', group: 'g-toetsen' },
   { id: 'toets-u1', label: 'Toets unidad 1', emoji: '📝', group: 'g-toetsen' },
@@ -78,6 +79,8 @@ export const EXISTING_THEMES = [
   'mensen', 'aardrijkskunde', 'plaatsen-en-natuur', 'dieren-en-planten', 'restaurant',
   'zoetigheden', 'dranken', 'vlees', 'fruit', 'bereiding', 'nationaliteiten-europa',
   'opdrachtentaal', 'ww-praten', 'ww-leren', 'ww-dingen', 'ww-overig',
+  // Woordenschat uit tools/content/test2-con-estres.mjs.
+  'telefoneren',
 ];
 
 /** Thema-id's per groep, in schermvolgorde. */

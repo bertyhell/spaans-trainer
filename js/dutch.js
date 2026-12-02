@@ -171,6 +171,13 @@ const T = {
   despertarse: ['worden', 'word', 'werd', 'werden', 'geworden', { rest: 'wakker', z: 1 }],
   divertirse: ['amuseren', 'amuseer', 'amuseerde', 'amuseerden', 'geamuseerd', { refl: 1 }],
   vestirse: ['kleden', 'kleed', 'kleedde', 'kleedden', 'gekleed', { sep: 'aan', refl: 1 }],
+  mudarse: ['verhuizen', 'verhuis', 'verhuisde', 'verhuisden', 'verhuisd', { z: 1 }],
+  brindar: ['klinken', 'klink', 'klonk', 'klonken', 'geklonken'],
+  celebrar: ['vieren', 'vier', 'vierde', 'vierden', 'gevierd'],
+  llamar: ['bellen', 'bel', 'belde', 'belden', 'gebeld'],
+  preparar: ['bereiden', 'bereid', 'bereidde', 'bereidden', 'bereid'],
+  terminar: ['beëindigen', 'beëindig', 'beëindigde', 'beëindigden', 'beëindigd'],
+  visitar: ['bezoeken', 'bezoek', 'bezocht', 'bezochten', 'bezocht'],
 };
 
 const SUBJECT = { '1s': 'ik', '2s': 'jij', '3s': 'hij/zij', '1p': 'wij', '2p': 'jullie', '3p': 'zij' };

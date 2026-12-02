@@ -170,7 +170,10 @@ for (const id of alsoOf.keys()) if (!atomIds.has(id)) problems.push(`examen: ${i
 // Ook de samengestelde woorden krijgen hun ezelsbrug (memos.mjs).
 for (const [i, a] of atoms.entries()) {
   const { also: _, memo: _m, ...rest } = a;
-  const memo = MEMO[a.id];
+  // Een samengesteld atoom brengt zijn eigen ezelsbrug mee (tools/content/);
+  // bij gedolven atomen telt enkel memos.mjs, anders blijft een geschrapte
+  // ezelsbrug van een vorige run hangen.
+  const memo = MEMO[a.id] ?? (a.curated ? _m : undefined);
   atoms[i] = { ...rest, ...(memo ? { memo } : {}), ...(alsoOf.has(a.id) ? { also: alsoOf.get(a.id) } : {}) };
 }
 
