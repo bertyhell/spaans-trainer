@@ -86,6 +86,16 @@ ok('zwakkere dozen wegen zwaarder',
   ok('doos 5: intypen weegt dubbel', weightFor('typeAnswer', 5) === 2 * weightFor('typeAnswer', 3));
 }
 
+/* ---------------- soorten oefeningen ---------------- */
+{
+  const { TYPES, KINDS, typesForKinds } = await import('../js/types/index.js');
+  const listed = KINDS.flatMap(k => k.types);
+  t('elke vorm hoort bij een soort', TYPES.map(x => x.id).filter(id => !listed.includes(id)), []);
+  t('geen vorm bij twee soorten', listed.filter((id, i) => listed.indexOf(id) !== i), []);
+  t('geen onbekende vorm in een soort', listed.filter(id => !TYPES.some(x => x.id === id)), []);
+  t('luisteren en koppelen samen', typesForKinds(['match', 'listen']).includes('matchStep') && typesForKinds(['match', 'listen']).includes('dictation'), true);
+}
+
 /* ---------------- trekking ---------------- */
 reset();
 const items = Array.from({ length: 50 }, (_, i) => ({ atomId: `a${i}`, direction: null, key: `a${i}` }));

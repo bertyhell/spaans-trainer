@@ -1,19 +1,14 @@
 /* Spraakherkenning: zelf iets zeggen in plaats van typen.
  *
  * Werkt in Chrome (ook op Android) en in Safari vanaf iOS 14.5. Chrome stuurt
- * het geluid naar een server van Google om het te herkennen — daarom staat dit
- * standaard uit en zet je het zelf aan in de instellingen. Zonder ondersteuning
- * of zonder toestemming verdwijnen de spreekoefeningen gewoon. */
-
-import * as storage from './storage.js';
+ * het geluid naar een server van Google om het te herkennen — daarom staat
+ * "Spreken" bij de soorten oefeningen standaard uit en vink je het zelf aan.
+ * Zonder ondersteuning of zonder toestemming verdwijnen de spreekoefeningen gewoon. */
 
 const Recognition = globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition ?? null;
 
 /** Kan deze browser luisteren? */
 export const supported = () => Boolean(Recognition);
-
-/** Luisteren kan én de gebruiker heeft het aangezet. */
-export const enabled = () => supported() && storage.get().settings.speaking === true;
 
 /**
  * Luistert één keer naar Spaans.

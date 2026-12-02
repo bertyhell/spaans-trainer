@@ -7,7 +7,7 @@
 import * as scheduler from './scheduler.js';
 import * as storage from './storage.js';
 import * as data from './data.js';
-import { pickType, supportedFor, modeOf, byId } from './types/index.js';
+import { pickType, supportedFor, fits, modeOf, byId } from './types/index.js';
 import { shuffle } from './dom.js';
 
 /** Een fout beantwoorde vraag komt zoveel vragen later nog eens terug. */
@@ -80,7 +80,8 @@ export class Session {
     const steps = [];
     const finals = drawn.map(item => {
       const type = item.mistakeType && byId[item.mistakeType];
-      if (!type || !type.supports(item, this.env)) return item;
+      // De vorm waarin het misging, maar enkel als die soort nu aan staat.
+      if (!type || !fits(type, item, this.env)) return item;
       const final = { ...item, forceTypeId: type.id };
       if (modeOf(type.id) === 'recognize') return final;
       const easier = shuffle(supportedFor(item, this.env)
@@ -110,7 +111,7 @@ export class Session {
     const item = this.current;
     if (!item) return null;
     const forced = item.forceTypeId && byId[item.forceTypeId];
-    if (forced && forced.supports(item, this.env)) {
+    if (forced && fits(forced, item, this.env)) {
       this.recentTypes.push(forced.id);
       return forced;
     }
@@ -133,6 +134,18 @@ export class Session {
     // antwoord. Ze is er om het juiste antwoord meteen nog eens op te halen.
     // In de spreekmodus is "gegeven" wat de herkenner hoorde: geen verward paar.
     if (!this.env?.noMistakes) this.noteConfusion(item, result);
+
+    // Een flashcard beoordeel je zelf: telt als gedaan, maar verschuift geen
+    // doos (zie js/flashcards.js). "Nog niet" komt later terug in een vorm die nakijkt.
+    if (result.selfGraded) {
+      storage.addExercises(1);
+      const entry = this.entry(type, result, item.retryOf || item.easy ? { retry: true } : {});
+      this.results.push(entry);
+      if (item.retryOf) item.retryOf.retryCorrect = result.correct;
+      else if (!result.correct && !item.easy) this.scheduleRetry(item, entry);
+      storage.save();
+      return result;
+    }
 
     if (item.retryOf || item.easy) {
       storage.addExercises(1);

@@ -192,6 +192,11 @@ h1.brand { display: flex; align-items: center; gap: 8px; }
 
 .row-check { width: 22px; height: 22px; accent-color: var(--brand); flex: none; }
 
+/* Soorten oefeningen: dezelfde uitklapbare rij als een groep, zonder balkjes. */
+.unit--kinds .row--theme { padding-left: 12px; }
+.row--theme.is-disabled { opacity: .5; }
+.row--theme.is-disabled .row-label { cursor: default; }
+
 .row-label { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; cursor: pointer; }
 .row-emoji { font-size: 1.2rem; flex: none; }
 .unit-n {
@@ -544,6 +549,17 @@ textarea.answer-input { padding: 10px 14px; resize: vertical; font: inherit; fon
 .match-cell.is-new { animation: match-fade-in .5s ease; }
 .match-cell.is-correct { border-color: var(--ok); background: var(--ok-bg); animation: pop .3s ease, match-fade .4s ease .6s forwards; }
 .match-cell.is-wrong { border-color: var(--no); background: var(--no-bg); animation: shake .4s; }
+.question--matchStep .q-instruction { margin-bottom: var(--pad); }
+/* In een les blijft het bord staan (de volledige ronde laat gekoppelde woorden verdwijnen). */
+.question--matchStep .match-cell.is-correct { animation: pop .3s ease; }
+.question--matchStep .match-cell.is-missed { border-color: var(--no); }
+
+/* Eén flashcard in een les: kleiner dan op het kaartenscherm, de actiebalk moet eronder passen. */
+.flash-step { display: flex; flex-direction: column; gap: var(--gap); }
+.flash-step [hidden] { display: none; }
+.flash-step .q-hint { text-align: center; margin: 0; }
+.flash-step .flashcard-inner { min-height: min(38vh, 260px); }
+.flash-step .btn.is-chosen { outline: 3px solid var(--brand); outline-offset: 2px; }
 
 /* ---------------------------------------------------------------- */
 /* Flashcards                                                        */
@@ -561,9 +577,6 @@ textarea.answer-input { padding: 10px 14px; resize: vertical; font: inherit; fon
 .flash-settings-title { margin: 0; font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
 .flash-settings .flash-dirs { flex-direction: column; }
 .chip { text-align: left; }
-
-/* Drie knoppen naast elkaar op een telefoon: minder opvulling. */
-#screen-start .action-row .btn { padding: 0 8px; }
 
 .flash-dirs { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {

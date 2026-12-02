@@ -20,13 +20,15 @@ const cell = (atom, dutch = false) =>
 /* Twee woorden met dezelfde vertaling ("de bril" voor las gafas én los lentes)
  * mogen niet tegelijk op het bord: dan is er geen juist paar meer. */
 const gloss = s => String(s).toLowerCase().replace(/^(de|het|een) /, '').trim();
-const clash = (a, b) => a.nl.some(x => b.nl.some(y => gloss(x) === gloss(y)));
+export const clash = (a, b) => a.nl.some(x => b.nl.some(y => gloss(x) === gloss(y)));
 
 export const VISIBLE_ROWS = 6;
 export const DEFAULT_TARGET = 30;
 
 export class MatchRound {
-  constructor({ atoms, target = DEFAULT_TARGET, visible = VISIBLE_ROWS }) {
+  /** @param record  false: niets bewaren, de les verwerkt de uitslag (js/types/matchStep.js) */
+  constructor({ atoms, target = DEFAULT_TARGET, visible = VISIBLE_ROWS, record = true }) {
+    this.record = record;
     this.pool = scheduler.shuffle(atoms.filter(a => a.kind === 'vocab'));
     this.target = Math.min(target, this.pool.length);
     this.visible = Math.min(visible, this.pool.length);
@@ -90,22 +92,24 @@ export class MatchRound {
       this.missedOnce.add(leftId);
       this.missedOnce.add(rightId);
       // Een misgreep zet beide woorden meteen terug naar doos 1.
-      for (const id of [leftId, rightId]) {
+      if (this.record) for (const id of [leftId, rightId]) {
         const a = this.active.find(x => x.id === id);
         if (!a) continue;
         scheduler.record(scheduler.itemKey(id, 'es2nl'), false);
         storage.recordAnswer(id, { correct: false, expected: `${a.es} = ${a.nl[0]}` }, 'es2nl');
       }
-      storage.save();
+      if (this.record) storage.save();
       return { ok: false, atom: null, done: false, left: [], right: [] };
     }
 
     // Juist gekoppeld. Alleen wie foutloos bleef, klimt een doos (en werkt een
     // recente fout weg).
     const clean = !this.missedOnce.has(leftId);
-    scheduler.record(scheduler.itemKey(leftId, 'es2nl'), clean);
-    if (clean) storage.recordAnswer(leftId, { correct: true }, 'es2nl');
-    storage.save();
+    if (this.record) {
+      scheduler.record(scheduler.itemKey(leftId, 'es2nl'), clean);
+      if (clean) storage.recordAnswer(leftId, { correct: true }, 'es2nl');
+      storage.save();
+    }
 
     this.matched++;
     this.pending.push(leftId);

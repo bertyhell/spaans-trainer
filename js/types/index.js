@@ -54,6 +54,8 @@ import minimalPair from './minimalPair.js';
 import { numeralWrite, numeralListen, numeralRead } from './numeral.js';
 import { speakWord, speakSentence } from './speak.js';
 import repeat from './repeat.js';
+import matchStep from './matchStep.js';
+import flashStep from './flashStep.js';
 import { getProgress } from '../storage.js';
 
 export const TYPES = [
@@ -103,6 +105,8 @@ export const TYPES = [
   speakWord,
   speakSentence,
   repeat,
+  matchStep,
+  flashStep,
 ];
 
 export const byId = Object.fromEntries(TYPES.map(t => [t.id, t]));
@@ -157,6 +161,9 @@ const WEIGHTS = {
   speakSentence: 2,
   // Enkel in de spreekmodus, en daar de enige vorm.
   repeat: 1,
+  // Tien woorden koppelen of één kaart omdraaien: een afwisseling, geen hoofdgerecht.
+  matchStep: 1,
+  flashStep: 1,
   // Deze vormen zijn de enige voor hun soort atoom: het gewicht doet er dan niet toe.
   choice: 1,
   reading: 1,
@@ -172,7 +179,7 @@ const RECOGNIZE = new Set([
   'multipleChoice', 'articlePicker', 'oddOneOut', 'irregularVerb', 'verbType', 'verbSort',
   'listenChoose', 'listenBuild', 'conjugationSingle', 'dialogueMeaning', 'stressTap',
   'tenseSpot', 'personSpot', 'conjugationMeaning', 'dialogueOrder', 'emojiPick', 'trueFalse', 'sentenceMeaning', 'pickSentence',
-  'contextMeaning', 'confusionPair', 'minimalPair', 'numeralRead', 'numeralListen',
+  'contextMeaning', 'confusionPair', 'minimalPair', 'numeralRead', 'numeralListen', 'matchStep',
 ]);
 const PRODUCE = new Set([
   'typeAnswer', 'listenType', 'conjugationGrid', 'conjugationType', 'accents', 'agreement', 'dictation', 'plural', 'tenseShift',
@@ -195,15 +202,48 @@ export function weightFor(typeId, box) {
  * en samen een kwartier weg na "ik kan nu niet luisteren". */
 export const LISTEN_TYPES = ['listenBuild', 'dictation', 'listenType', 'listenChoose', 'numeralListen', 'minimalPair'];
 
-/** Alle vormen waarin dit item getoond kan worden. env.onlyTypes beperkt de keuze (spreekmodus). */
+/**
+ * De soorten oefeningen die je op het startscherm aan- en uitvinkt. Elke vorm
+ * hoort bij precies één soort (tools/test-scheduler.mjs bewaakt dat). Een vorm
+ * die luistert én schrijft of bouwt, valt onder luisteren: wie luisteren
+ * uitvinkt, krijgt niets meer te horen.
+ */
+export const KINDS = [
+  { id: 'listen', label: 'Luisteren', emoji: '🎧', meta: 'luister en kies, typ of bouw, dictee',
+    types: LISTEN_TYPES },
+  { id: 'write', label: 'Schrijven', emoji: '✍️', meta: 'zelf intypen, vul in, vervoeg, letterpuzzel',
+    types: ['typeAnswer', 'fillGap', 'conjugationType', 'conjugationGrid', 'accents', 'agreement', 'plural',
+      'tenseShift', 'numeralWrite', 'letterPuzzle'] },
+  { id: 'build', label: 'Zinnen bouwen', emoji: '🧩', meta: 'zin bouwen, dialoog in volgorde',
+    types: ['wordBank', 'dialogueOrder'] },
+  { id: 'speak', label: 'Spreken', emoji: '🎙️', meta: 'hardop zeggen, met de microfoon',
+    types: ['speakWord', 'speakSentence', 'repeat'] },
+  { id: 'match', label: 'Woorden koppelen', emoji: '🔗', meta: 'tien woorden per vraag',
+    types: ['matchStep'] },
+  { id: 'flash', label: 'Flashcards', emoji: '🃏', meta: 'één kaart omdraaien per vraag',
+    types: ['flashStep'] },
+  { id: 'choice', label: 'Meerkeuze', emoji: '☑️', meta: 'kies het juiste antwoord, klopt het?, lezen',
+    types: ['multipleChoice', 'articlePicker', 'oddOneOut', 'irregularVerb', 'verbType', 'verbSort',
+      'conjugationSingle', 'tenseSpot', 'personSpot', 'conjugationMeaning', 'choice', 'reading',
+      'dialogueMeaning', 'stressTap', 'spotError', 'emojiPick', 'trueFalse', 'sentenceMeaning', 'pickSentence',
+      'contextGap', 'contextMeaning', 'confusionPair', 'answerQuestion', 'tenseContext', 'numeralRead'] },
+];
+
+/** De vorm-id's van deze soorten samen. */
+export const typesForKinds = kindIds =>
+  KINDS.filter(k => kindIds.includes(k.id)).flatMap(k => k.types);
+
+/** Past deze vorm bij dit item, binnen wat de les toelaat (env.onlyTypes, luisterpauze)? */
+export function fits(type, item, env) {
+  if (env.onlyTypes && !env.onlyTypes.includes(type.id)) return false;
+  if (LISTEN_TYPES.includes(type.id) && listeningPaused()) return false;
+  try { return type.supports(item, env); }
+  catch { return false; }
+}
+
+/** Alle vormen waarin dit item getoond kan worden. env.onlyTypes beperkt de keuze. */
 export function supportedFor(item, env) {
-  const paused = listeningPaused();
-  return TYPES.filter(t => {
-    if (env.onlyTypes && !env.onlyTypes.includes(t.id)) return false;
-    if (paused && LISTEN_TYPES.includes(t.id)) return false;
-    try { return t.supports(item, env); }
-    catch { return false; }
-  });
+  return TYPES.filter(t => fits(t, item, env));
 }
 
 /**

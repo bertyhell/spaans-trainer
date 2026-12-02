@@ -143,6 +143,15 @@ het niet meer om het onderwerp te herkennen.
 grammaticavoorbeelden en leesteksten van de cursus. Woorden die ook een vervoeging of een
 ander woord zijn (*como*, *vino*) en namen midden in een zin (*Granada*) vallen weg.
 
+**Soorten oefeningen.** Bovenaan het startscherm klap je *Soorten oefeningen* open en vink
+je aan wat je wil: luisteren, schrijven, zinnen bouwen, spreken, woorden koppelen,
+flashcards en meerkeuze (`KINDS` in `js/types/index.js`; elke oefenvorm hoort bij precies
+één soort). Lessen, ▶ bij een onderdeel, fouten oefenen en de herhaling kiezen dan enkel uit
+die vormen. In een les is koppelen één bord van tien woorden en een flashcard één kaart; staat
+één soort met een eigen scherm alleen aan, dan start ¡Vamos! dat scherm: de volledige
+koppelronde, de kaartenronde, de luisterles of de spreekmodus. Een flashcard beoordeel je zelf
+en verschuift daarom geen doos.
+
 **Gemengde herhaling.** "Herhaal alles door elkaar" trekt uit alles wat je al eens zag, over
 de thema's heen. Door elkaar oefenen blijft beter hangen dan thema per thema.
 
@@ -151,8 +160,8 @@ een vervoegde vorm (*fuimos* → ir/ser, nosotros, indefinido), een meervoud, ee
 deelwoord of een klein woordje (`js/gloss.js`).
 
 **Spreken (optioneel).** Met spraakherkenning van de browser zeg je woorden en zinnen
-hardop. Chrome stuurt het geluid naar een herkenningsdienst, dus dit staat standaard uit
-(*Instellingen → Spreekoefeningen*). Wie even niet kan praten, slaat de vraag over zonder
+hardop. Chrome stuurt het geluid naar een herkenningsdienst, dus *Spreken* staat bij de
+soorten oefeningen standaard uit. Wie even niet kan praten, slaat de vraag over zonder
 fout; de les vraagt dan niets meer hardop.
 
 **Twee richtingen apart.** `nl→es` en `es→nl` zijn losse items met een eigen doos. Een
@@ -173,7 +182,8 @@ typefout — dat is een vergissing, geen slordigheid.
 
 ## Spreekmodus
 
-*🎙️ Spreekmodus* op het startscherm: de app zegt een zin of woord, jij zegt het na. Met een
+Vink bij de soorten oefeningen enkel *Spreken* aan en tik ¡Vamos!: de app zegt een zin of
+woord, jij zegt het na. Met een
 selectie oefen je de zinnen en woorden van die onderdelen, zonder selectie alle zinnen en
 dialoogregels (tot veertien woorden). Nazeggen heeft een eigen doos per zin (`<id>:say`),
 los van het woord kennen, en een mislukte uitspraak komt niet in de foutenlijst van de lessen.
@@ -293,6 +303,7 @@ js/voice/             stem (Piper) en gehoor (Whisper) op het toestel: worker, o
 models/               de stem van de spreekmodus (tools/make-voice.py)
 js/check.js           antwoordcontrole, woordenlijstnotatie (frigo(rífico), sencillo/-a)
 js/matchRound.js      de koppelronde
+js/flashcardView.js   een flashcard tekenen (kaartenronde en kaart in een les)
 js/types/             de oefenvormen
 data/course.js        gegenereerde oefendata
 tools/                server, tests, validatie, samenvoegen

@@ -4,16 +4,17 @@
  * speakSentence je hoort en ziet een zin uit een dialoog of oefening, en
  *               zegt hem na (schaduwen)
  *
- * Alleen als de browser kan luisteren én je het in de instellingen aanzette
- * (zie js/recognition.js). Kan je even niet praten, dan sla je de vraag over
- * zonder dat het als fout telt — en vraagt de les het niet meer. */
+ * Alleen als de browser kan luisteren én "Spreken" aangevinkt staat bij de
+ * soorten oefeningen (env.onlyTypes, zie js/recognition.js). Kan je even niet
+ * praten, dan sla je de vraag over zonder dat het als fout telt — en vraagt de
+ * les het niet meer. */
 
 import { el } from '../dom.js';
 import { checkAnswer, normalize, stripAccents, levenshtein } from '../check.js';
 import { numberWords } from '../numerals.js';
 import * as recognition from '../recognition.js';
 
-const usable = env => recognition.enabled() && !env.noSpeaking;
+const usable = env => recognition.supported() && !env.noSpeaking;
 
 /** Woorden om te vergelijken: zonder accenten en leestekens, cijfers voluit
  *  ("tengo 2 hermanos" → "tengo dos hermanos"). */

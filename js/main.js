@@ -8,17 +8,16 @@ import * as speech from './speech.js';
 import * as audio from './audio.js';
 import { el, clear, speakerButton, FLAGS } from './dom.js';
 import { Session, itemsForThemes, itemsForMistakes, itemsForReview, REVIEW_MIN } from './session.js';
-import { supportedFor, LISTEN_TYPES } from './types/index.js';
+import { supportedFor, LISTEN_TYPES, KINDS, typesForKinds } from './types/index.js';
 import { MatchRound } from './matchRound.js';
 import * as flashcards from './flashcards.js';
+import { flashcardNode, faceText, setFlipped } from './flashcardView.js';
 import { VERSION } from './version.js';
 import * as hints from './hints.js';
 import * as recognition from './recognition.js';
 import { renderIntro } from './intro.js';
 import { hideGloss } from './gloss.js';
 import * as voice from './voice/index.js';
-import { ipa } from './phonetic.js';
-import { speakable } from './check.js';
 import { sayText, stopListening } from './types/repeat.js';
 
 const $ = sel => document.querySelector(sel);
@@ -35,7 +34,8 @@ let answered = false;
 let match = null;
 let matchPick = { left: null, right: null };
 let lastMode = 'lesson';   // bepaalt wat 'Nog een les' opnieuw start
-let lastLesson = null;     // { themes, mistakes, review, speak } van de laatste les
+let lastLesson = null;     // { themes, mistakes, review, speak, listen } van de laatste les
+let lastRound = [];        // de onderdelen van de laatste koppel- of kaartenronde
 let lastRowId = null;      // vakje van het laatst aangeraakte onderdeel op het startscherm
 
 /* ------------------------------------------------------------------ */
@@ -134,6 +134,84 @@ function refreshStats() {
 }
 
 /* ------------------------------------------------------------------ */
+/* Startscherm: welke soorten oefeningen                               */
+/* ------------------------------------------------------------------ */
+
+/** De aangevinkte soorten (KINDS). De eerste keer staat alles aan behalve
+ *  spreken — tenzij de oude instelling "spreekoefeningen" aan stond. */
+function enabledKinds() {
+  const saved = storage.get().settings.kinds;
+  if (Array.isArray(saved)) return KINDS.map(k => k.id).filter(id => saved.includes(id));
+  return KINDS.map(k => k.id).filter(id => id !== 'speak' || storage.get().settings.speaking === true);
+}
+
+function setKinds(ids) {
+  storage.get().settings.kinds = KINDS.map(k => k.id).filter(id => ids.includes(id));
+  storage.save();
+  renderKinds();
+  refreshSelection();
+}
+
+/** Eén soort aangevinkt die een eigen scherm heeft: dan start dat scherm. */
+function soleKind() {
+  const kinds = enabledKinds();
+  return kinds.length === 1 ? kinds[0] : null;
+}
+
+/* Spreken kan met de spraakherkenning van de browser (vragen in een les) of
+ * met de stem op je toestel (de spreekmodus). Zonder beide: uitgegrijsd. */
+const canSpeak = () => recognition.supported() || voice.supported();
+
+let kindsOpen = false;
+
+function renderKinds() {
+  const root = $('#kind-filter');
+  const on = enabledKinds();
+  const summary = on.length === KINDS.length ? 'Alles aan'
+    : on.length === 0 ? 'Niets aangevinkt'
+    : on.length <= 2 ? KINDS.filter(k => on.includes(k.id)).map(k => k.label).join(', ')
+    : `${on.length} van de ${KINDS.length} aan`;
+
+  const rows = el('div', { class: 'unit-themes', hidden: !kindsOpen }, KINDS.map(kind => {
+    const disabled = kind.id === 'speak' && !canSpeak();
+    const box = el('input', {
+      type: 'checkbox', class: 'row-check', id: `kind-${kind.id}`, disabled,
+      onchange: e => setKinds(e.target.checked ? [...on, kind.id] : on.filter(id => id !== kind.id)),
+    });
+    box.checked = on.includes(kind.id);
+    return el('div', { class: `row row--theme${disabled ? ' is-disabled' : ''}` },
+      box,
+      el('label', { class: 'row-label', for: `kind-${kind.id}` },
+        el('span', { class: 'row-emoji' }, kind.emoji),
+        el('span', { class: 'row-text' },
+          el('span', { class: 'row-title' }, kind.label),
+          el('span', { class: 'row-meta' }, disabled ? 'kan niet in deze browser' : kind.meta))));
+  }));
+
+  const all = el('input', {
+    type: 'checkbox', class: 'row-check', id: 'kind-all', 'aria-label': 'Alle soorten',
+    onchange: e => setKinds(e.target.checked ? KINDS.map(k => k.id).filter(id => id !== 'speak' || canSpeak()) : []),
+  });
+  all.checked = on.length === KINDS.length;
+  all.indeterminate = on.length > 0 && on.length < KINDS.length;
+
+  const toggle = el('button', {
+    class: 'unit-toggle', type: 'button', 'aria-expanded': String(kindsOpen),
+    onclick: () => { kindsOpen = !kindsOpen; renderKinds(); },
+  },
+    el('span', { class: 'unit-n' }, '🎛️'),
+    el('span', { class: 'row-text' },
+      el('span', { class: 'row-title' }, 'Soorten oefeningen'),
+      el('span', { class: 'row-meta' }, summary)),
+    el('span', { class: `chevron${kindsOpen ? ' is-open' : ''}`, 'aria-hidden': 'true' }, '›'),
+  );
+
+  root.replaceChildren(el('section', { class: 'unit unit--kinds' },
+    el('div', { class: 'row row--unit' }, all, toggle),
+    rows));
+}
+
+/* ------------------------------------------------------------------ */
 /* Startscherm: de boom met unidades en thema's                        */
 /* ------------------------------------------------------------------ */
 
@@ -198,7 +276,7 @@ function renderTree() {
         masteryBar(themeMastery),
         el('button', {
           class: `row-go mastery--${scheduler.masteryLevel(themeMastery).level.id}`, type: 'button', 'aria-label': `Oefen ${theme.label} meteen`,
-          onclick: () => startLesson([theme.id]),
+          onclick: () => startPractice([theme.id]),
         }, '▶'),
       ));
     }
@@ -276,20 +354,35 @@ function setTristate(box, themeIds) {
   box.indeterminate = on > 0 && on < themeIds.length;
 }
 
+/* De volledige koppelronde heeft minstens twee kolommen van vijf nodig om zinvol te zijn. */
+const MATCH_MIN = 6;
+
 function refreshSelection() {
   storage.setSelection(selected);
   const themes = [...selected];
   const atoms = themes.flatMap(id => data.atomsForTheme(id));
   const vocab = atoms.filter(a => a.kind === 'vocab').length;
+  const parts = `${themes.length} ${themes.length === 1 ? 'onderdeel' : 'onderdelen'}`;
+  const sole = soleKind();
 
-  $('#btn-start').disabled = atoms.length === 0;
-  // Koppelen heeft minstens twee kolommen van vijf nodig om zinvol te zijn.
-  $('#btn-match').disabled = vocab < 6;
-
-  $('#selection-summary').textContent = atoms.length === 0
-    ? 'Niets geselecteerd'
-    : `${themes.length} ${themes.length === 1 ? 'onderdeel' : 'onderdelen'} · ${atoms.length} oefeningen`;
-  $('#btn-flash').disabled = vocab === 0;
+  let ready = atoms.length > 0;
+  let summary = ready ? `${parts} · ${atoms.length} oefeningen` : 'Niets geselecteerd';
+  if (!enabledKinds().length) {
+    ready = false;
+    summary = 'Vink minstens één soort oefening aan';
+  } else if (!atoms.length && (sole === 'listen' || sole === 'speak')) {
+    // Luisteren of spreken zonder selectie: alle zinnen en dialoogregels.
+    ready = true;
+    summary = 'Niets geselecteerd: alle zinnen';
+  } else if (atoms.length && sole === 'match') {
+    ready = vocab >= MATCH_MIN;
+    summary = ready ? `${parts} · ${vocab} woorden` : `Minstens ${MATCH_MIN} woorden nodig om te koppelen`;
+  } else if (atoms.length && sole === 'flash') {
+    ready = vocab > 0;
+    summary = ready ? `${parts} · ${vocab} woorden` : 'Geen woorden in deze selectie';
+  }
+  $('#btn-start').disabled = !ready;
+  $('#selection-summary').textContent = summary;
 }
 
 /* ------------------------------------------------------------------ */
@@ -302,10 +395,30 @@ const SPEAK_ENV = { speakMode: true, onlyTypes: ['repeat'], noMistakes: true };
 /* De luisterles: enkel vormen waarin je hoort en verstaat. */
 const LISTEN_ENV = { listenMode: true, onlyTypes: LISTEN_TYPES };
 
+/**
+ * ¡Vamos! (of ▶ bij een onderdeel). Wat er start, hangt af van de aangevinkte
+ * soorten: één soort met een eigen scherm krijgt dat scherm, anders een les
+ * met enkel vormen van die soorten.
+ */
+function startPractice(themeIds) {
+  switch (soleKind()) {
+    case 'match': return startMatch(themeIds);
+    case 'flash': return startFlash(themeIds);
+    case 'listen': return startListenMode(themeIds);
+    case 'speak': return startSpeakMode(themeIds);
+    default: return startLesson(themeIds);
+  }
+}
+
+/** De vormen die een gewone les mag kiezen. ?type= in de adresbalk gaat voor. */
+function kindsEnv() {
+  return env.forceType ? env : { ...env, onlyTypes: typesForKinds(enabledKinds()) };
+}
+
 function startLesson(themeIds, { items = itemsForThemes(themeIds), mistakes = false, review = false, speak = false, listen = false } = {}) {
   audio.arm();
   speech.arm();
-  const lessonEnv = speak ? { ...env, ...SPEAK_ENV } : listen ? { ...env, ...LISTEN_ENV } : env;
+  const lessonEnv = speak ? { ...env, ...SPEAK_ENV } : listen ? { ...env, ...LISTEN_ENV } : kindsEnv();
   if (env.forceType && !speak) items = items.filter(i => supportedFor(i, env).some(t => t.id === env.forceType));
 
   // Een gemengde toets: evenveel woorden als werkwoorden, grammatica en vaardigheden.
@@ -315,7 +428,8 @@ function startLesson(themeIds, { items = itemsForThemes(themeIds), mistakes = fa
   storage.persist();
 
   if (!session.total) {
-    toast('Geen oefeningen gevonden voor deze selectie.');
+    const filtered = !speak && !listen && enabledKinds().length < KINDS.length;
+    toast(filtered ? 'Geen oefeningen van de aangevinkte soorten in deze selectie.' : 'Geen oefeningen gevonden voor deze selectie.', 3000);
     return;
   }
   lastLesson = { themes: themeIds, mistakes, review, speak, listen };
@@ -457,7 +571,8 @@ function unlockNext() {
 }
 
 function showFeedback(result) {
-  const atom = session.current.atom;
+  // Uitleg en tips over het woord waar het misliep (bij koppelen niet altijd het getrokken woord).
+  const atom = result.about ?? session.current.atom;
   const fb = $('#feedback');
 
   const state = result.almost || result.close ? 'almost' : result.correct ? 'ok' : 'no';
@@ -473,8 +588,10 @@ function showFeedback(result) {
     ? pick(['¡Muy bien!', '¡Perfecto!', '¡Olé!', '¡Genial!', '¡Eso es!', '¡Bravo!'])
     : 'Niet juist';
 
-  $('#feedback-answer').textContent = result.correct ? '' : `Juist antwoord: ${result.expected}`;
-  $('#feedback-answer').hidden = result.correct;
+  // Een flashcard toonde het antwoord al: "nog niet" is geen fout om uit te leggen.
+  if (result.selfGraded && !result.correct) $('#feedback-title').textContent = 'Nog niet gekend';
+  $('#feedback-answer').textContent = result.correct || result.selfGraded ? '' : `Juist antwoord: ${result.expected}`;
+  $('#feedback-answer').hidden = result.correct || result.selfGraded;
 
   const note = $('#feedback-note');
   note.textContent = result.note ?? '';
@@ -515,7 +632,7 @@ function showFeedback(result) {
   const nextLabel = session.isLast ? 'Afronden' : 'Volgende';
   btn.textContent = nextLabel;
   // Na een fout even wachten: de uitleg moet gelezen worden, niet weggeklikt.
-  if (result.correct) {
+  if (result.correct || result.selfGraded) {
     btn.disabled = false;
   } else {
     let left = ERROR_DELAY_SECONDS;
@@ -835,11 +952,16 @@ function conjugationTable(atom) {
 /* Koppelronde                                                         */
 /* ------------------------------------------------------------------ */
 
-function startMatch() {
+function startMatch(themeIds = lastRound) {
   audio.arm();
-  const atoms = [...selected].flatMap(id => data.atomsForTheme(id)).filter(a => a.kind === 'vocab');
+  const atoms = vocabFor(themeIds);
+  if (atoms.length < MATCH_MIN) {
+    toast(`Minstens ${MATCH_MIN} woorden nodig om te koppelen.`);
+    return;
+  }
+  lastRound = themeIds;
   match = new MatchRound({ atoms });
-  trackMastery([...selected]);
+  trackMastery(themeIds);
   matchPick = { left: null, right: null };
   show('screen-match');
   renderMatch();
@@ -949,10 +1071,9 @@ let flashCard = null;   // { node, flipped, revealed, leaving } van de kaart op 
 
 /* Hoe ver je een kaart moet wegvegen voor ze telt, in pixels. */
 const SWIPE = 90;
-const LANG_NAMES = { nl: 'Nederlands', es: 'Español' };
 
-const selectedVocab = () =>
-  [...selected].flatMap(id => data.atomsForTheme(id)).filter(a => a.kind === 'vocab');
+const vocabFor = themeIds =>
+  themeIds.flatMap(id => data.atomsForTheme(id)).filter(a => a.kind === 'vocab');
 
 function renderFlashSettings() {
   const dirs = flashcards.savedDirections();
@@ -977,10 +1098,14 @@ function toggleFlashDirection(dir) {
   if (!flashCard.revealed) nextFlashCard();
 }
 
-function startFlash() {
+function startFlash(themeIds = lastRound) {
   speech.arm();
-  const atoms = selectedVocab();
-  if (!atoms.length) return;
+  const atoms = vocabFor(themeIds);
+  if (!atoms.length) {
+    toast('Geen woorden in deze selectie.');
+    return;
+  }
+  lastRound = themeIds;
   flash = new flashcards.FlashDeck({ atoms, directions: flashcards.savedDirections() });
   renderFlashSettings();
   toggleFlashSettings(false);
@@ -1014,42 +1139,8 @@ function updateFlashProgress() {
   $('#flash-progress').parentElement.setAttribute('aria-valuenow', Math.round(pct));
 }
 
-/** Welke taal op welke kant staat. */
-const faceLangs = card => (card.direction === 'nl2es' ? ['nl', 'es'] : ['es', 'nl']);
-
-function faceText(card, side) {
-  const lang = faceLangs(card)[side === 'front' ? 0 : 1];
-  return lang === 'es' ? card.atom.es : card.atom.nl.join(', ');
-}
-
-function flashFace(side, lang, atom) {
-  const words = lang === 'es' ? [atom.es] : atom.nl;
-  const flag = el('span', { class: 'flashcard-flag', html: FLAGS[lang] });
-  const face = el('div', { class: `flashcard-face flashcard-face--${side}` },
-    el('span', { class: 'flashcard-lang' }, flag, LANG_NAMES[lang]),
-    lang === 'nl' && atom.emoji ? el('span', { class: 'flashcard-emoji', 'aria-hidden': 'true' }, atom.emoji) : null,
-    el('span', { class: 'flashcard-word', lang }, words[0]),
-    lang === 'es' ? el('span', { class: 'ipa', title: 'uitspraak' }, ipa(speakable(atom.es))) : null,
-    words.length > 1 ? el('span', { class: 'flashcard-alt', lang }, `ook: ${words.slice(1).join(', ')}`) : null,
-    lang === 'es' ? speakerButton(atom.es, speech) : null,
-    side === 'back' && atom.memo ? el('p', { class: 'flashcard-memo' }, atom.memo) : null,
-  );
-  // De achterkant is onzichtbaar maar staat wel in de DOM: zonder inert kan
-  // je er met Tab of een schermlezer het antwoord uit halen.
-  face.inert = side === 'back';
-  return face;
-}
-
 function flashCardNode(card) {
-  const [front, back] = faceLangs(card);
-  const node = el('div', { class: 'flashcard is-entering' },
-    el('div', { class: 'flashcard-inner' },
-      flashFace('front', front, card.atom),
-      flashFace('back', back, card.atom)),
-    el('span', { class: 'flashcard-stamp flashcard-stamp--known', 'aria-hidden': 'true' }, '✓ Gekend'),
-    el('span', { class: 'flashcard-stamp flashcard-stamp--again', 'aria-hidden': 'true' }, '✗ Nog niet'),
-  );
-  node.addEventListener('animationend', () => node.classList.remove('is-entering'), { once: true });
+  const node = flashcardNode(card, speech);
   bindFlashGestures(node);
   return node;
 }
@@ -1095,9 +1186,7 @@ function flipFlashCard() {
   const { node } = flashCard;
   const card = flash.current;
   flashCard.flipped = !flashCard.flipped;
-  node.classList.toggle('is-flipped', flashCard.flipped);
-  node.querySelector('.flashcard-face--front').inert = flashCard.flipped;
-  node.querySelector('.flashcard-face--back').inert = !flashCard.flipped;
+  setFlipped(node, flashCard.flipped);
   $('#flash-live').textContent = faceText(card, flashCard.flipped ? 'back' : 'front');
 
   if (flashCard.revealed) return;
@@ -1176,11 +1265,6 @@ function openSettings() {
   $('#set-sound').checked = s.sound !== false;
   $('#set-speech').checked = s.speech !== false;
   $('#set-motion').checked = s.reducedMotion === true;
-  $('#set-speaking').checked = s.speaking === true;
-  $('#set-speaking').disabled = !recognition.supported();
-  $('#speaking-status').textContent = recognition.supported()
-    ? 'Zeg woorden en zinnen hardop. Je browser stuurt het geluid naar een herkenningsdienst.'
-    : 'Deze browser kan niet luisteren (probeer Chrome of Safari).';
   $('#set-size').value = String(lessonSize());
   const n = storage.get().reports.length;
   $('#reports-count').textContent = n ? `(${n})` : '';
@@ -1298,7 +1382,7 @@ async function downloadVoice() {
       if (p >= 1) $('#voice-dialog-text').textContent = 'Opstarten…';
     });
     speech.setNeuralInstalled(true);
-    if (hidden) toast('De spreekmodus is klaar.', 3000, { label: 'Start', run: startSpeakMode });
+    if (hidden) toast('De spreekmodus is klaar.', 3000, { label: 'Start', run: () => startSpeakMode() });
     return !hidden;
   } catch (err) {
     console.error(err);
@@ -1325,7 +1409,7 @@ function itemsForListening(themeIds) {
   return base.filter(i => !seen.has(i.key) && seen.add(i.key) && supportedFor(i, listenEnv).length > 0);
 }
 
-function startListenMode() {
+function startListenMode(themeIds = [...selected]) {
   audio.arm();
   speech.arm();
   if (!speech.available()) {
@@ -1334,11 +1418,11 @@ function startListenMode() {
   }
   if (speech.listeningPaused()) {
     toast(`Je zette de luisteroefeningen even op pauze. Ze komen vanzelf terug.`, 3500, {
-      label: 'Toch luisteren', run: () => { speech.pauseListening(0); startListenMode(); },
+      label: 'Toch luisteren', run: () => { speech.pauseListening(0); startListenMode(themeIds); },
     });
     return;
   }
-  const themes = [...selected];
+  const themes = themeIds;
   const items = itemsForListening(themes);
   if (!items.length) {
     toast('Niets om naar te luisteren in deze selectie.');
@@ -1347,11 +1431,11 @@ function startListenMode() {
   startLesson(themes, { items, listen: true });
 }
 
-async function startSpeakMode() {
+async function startSpeakMode(themeIds = [...selected]) {
   audio.arm();
   speech.arm();
   if (!(await downloadVoice())) return;
-  const themes = [...selected];
+  const themes = themeIds;
   const items = itemsForSpeaking(themes);
   if (!items.length) {
     toast('Geen zinnen of woorden om na te zeggen in deze selectie.');
@@ -1453,7 +1537,7 @@ function applyMotionPreference() {
 /* ------------------------------------------------------------------ */
 
 function wire() {
-  $('#btn-start').addEventListener('click', () => startLesson([...selected]));
+  $('#btn-start').addEventListener('click', () => startPractice([...selected]));
   // Onthoud welk onderdeel het laatst aangevinkt of meteen gestart werd.
   const rememberRow = e => {
     const box = e.target.closest('.row')?.querySelector('.row-check');
@@ -1461,7 +1545,6 @@ function wire() {
   };
   $('#theme-tree').addEventListener('change', rememberRow);
   $('#theme-tree').addEventListener('click', e => { if (e.target.closest('.row-go')) rememberRow(e); });
-  $('#btn-match').addEventListener('click', startMatch);
   $('#btn-check').addEventListener('click', () => (answered ? (session.next(), nextQuestion()) : doCheck()));
 
   $('#btn-quit').addEventListener('click', async () => {
@@ -1489,7 +1572,6 @@ function wire() {
     renderTree(); refreshStats(); show('screen-start');
   });
 
-  $('#btn-flash').addEventListener('click', startFlash);
   document.querySelectorAll('.flash-dirs .chip').forEach(chip =>
     chip.addEventListener('click', () => toggleFlashDirection(chip.dataset.dir)));
   $('#btn-flash-settings').addEventListener('click', () => toggleFlashSettings());
@@ -1501,7 +1583,7 @@ function wire() {
   $('#btn-flash-flip').addEventListener('click', flipFlashCard);
   $('#btn-flash-known').addEventListener('click', () => gradeFlash(true));
   $('#btn-flash-again').addEventListener('click', () => gradeFlash(false));
-  $('#btn-flash-restart').addEventListener('click', startFlash);
+  $('#btn-flash-restart').addEventListener('click', () => startFlash());
   const leaveFlash = () => { speech.stop(); flashCard = null; show('screen-start'); };
   $('#btn-quit-flash').addEventListener('click', leaveFlash);
   $('#btn-flash-home').addEventListener('click', leaveFlash);
@@ -1509,16 +1591,13 @@ function wire() {
   $('#btn-home').addEventListener('click', () => show('screen-start'));
   $('#btn-start-mistakes').addEventListener('click', startMistakesLesson);
   $('#btn-start-review').addEventListener('click', startReviewLesson);
-  $('#btn-start-speak').addEventListener('click', startSpeakMode);
-  $('#btn-start-listen').addEventListener('click', startListenMode);
-  $('#btn-start-speak').hidden = !voice.supported();
   $('#btn-result-mistakes').addEventListener('click', startMistakesLesson);
   $('#btn-again').addEventListener('click', () => {
-    if (lastMode === 'match') return selected.size ? startMatch() : show('screen-start');
+    if (lastMode === 'match') return startMatch();
     if (lastLesson?.mistakes) return startMistakesLesson();
     if (lastLesson?.review) return startReviewLesson();
-    if (lastLesson?.speak) return startSpeakMode();
-    if (lastLesson?.listen) return startListenMode();
+    if (lastLesson?.speak) return startSpeakMode(lastLesson.themes);
+    if (lastLesson?.listen) return startListenMode(lastLesson.themes);
     const themes = lastLesson?.themes ?? [...selected];
     themes.length ? startLesson(themes) : show('screen-start');
   });
@@ -1542,7 +1621,6 @@ function wire() {
 
   $('#set-sound').addEventListener('change', e => { storage.get().settings.sound = e.target.checked; storage.save(); });
   $('#set-speech').addEventListener('change', e => { storage.get().settings.speech = e.target.checked; storage.save(); });
-  $('#set-speaking').addEventListener('change', e => { storage.get().settings.speaking = e.target.checked; storage.save(); });
   $('#set-voice').addEventListener('change', e => { storage.get().settings.voice = e.target.checked; storage.save(); });
   $('#btn-voice-get').addEventListener('click', async () => {
     if (await downloadVoice()) toast('Stem en spraakherkenning staan op je toestel.');
@@ -1726,12 +1804,13 @@ async function boot() {
   storage.watchSaveErrors(() =>
     toast('Je voortgang kon niet bewaard worden — is de opslag vol, of zit je in een privévenster?', 6000));
   // Voortgang uit een ander tabblad: boom en tellers bijwerken.
-  storage.watch(() => { renderTree(); refreshStats(); });
+  storage.watch(() => { renderKinds(); renderTree(); refreshStats(); });
   applyMotionPreference();
   wire();
   // Het laatst aangevinkte onderdeel staat er weer; thema's die niet meer bestaan niet.
   const known = new Set(data.tree().flatMap(g => g.themes.map(t => t.id)));
   for (const id of storage.getSelection()) if (known.has(id)) selected.add(id);
+  renderKinds();
   renderTree();
   refreshStats();
 
