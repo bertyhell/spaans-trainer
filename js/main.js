@@ -1347,18 +1347,21 @@ function itemsForSpeaking(themeIds) {
  * voortgangsvenster. Vraagt eerst toestemming als er iets gedownload moet worden.
  * @returns {Promise<boolean>} klaar om te gebruiken
  */
-async function downloadVoice() {
+async function downloadVoice(parts = ['tts', 'stt']) {
+  const speakOnly = !parts.includes('stt');
   if (!voice.supported()) {
     toast('Deze browser kan de spreekmodus niet aan: microfoon of WebAssembly ontbreekt.', 4000);
     return false;
   }
-  if (voice.ready('tts') && voice.ready('stt')) return true;
+  if (parts.every(p => voice.ready(p))) return true;
   const have = await voice.installed();
-  const fresh = !have.tts || !have.stt;
+  const fresh = parts.some(p => !have[p]);
   if (fresh) {
     const ok = await ask({
-      title: '🎙️ Spreekmodus',
-      text: `Een stem en spraakherkenning die op je toestel zelf draaien, worden één keer gedownload (± ${voice.megabytes(['tts', 'stt'])} MB — best via wifi). Daarna werkt het ook offline, en je stem verlaat je toestel nooit.`,
+      title: speakOnly ? '🔊 Spaanse stem' : '🎙️ Spreekmodus',
+      text: speakOnly
+        ? `Er is geen Spaanse stem op dit toestel. Een stem die op je toestel zelf draait, wordt één keer gedownload (± ${voice.megabytes(parts)} MB — best via wifi). Daarna werkt ze ook offline.`
+        : `Een stem en spraakherkenning die op je toestel zelf draaien, worden één keer gedownload (± ${voice.megabytes(parts)} MB — best via wifi). Daarna werkt het ook offline, en je stem verlaat je toestel nooit.`,
       ok: 'Downloaden',
     });
     if (!ok) return false;
@@ -1367,8 +1370,9 @@ async function downloadVoice() {
   }
   const dlg = $('#voice-dialog');
   const bar = $('#voice-progress');
-  $('#voice-dialog-title').textContent = fresh ? 'Spreekmodus downloaden' : 'Spreekmodus laden';
-  $('#voice-dialog-text').textContent = fresh ? 'Even geduld…' : 'Stem en gehoor opstarten…';
+  const what = speakOnly ? 'Stem' : 'Spreekmodus';
+  $('#voice-dialog-title').textContent = fresh ? `${what} downloaden` : `${what} laden`;
+  $('#voice-dialog-text').textContent = fresh ? 'Even geduld…' : speakOnly ? 'Stem opstarten…' : 'Stem en gehoor opstarten…';
   bar.value = 0;
   // Wie niet wil wachten, sluit het venster: het downloaden loopt door, maar de
   // les start dan niet vanzelf op een onverwacht moment.
@@ -1376,18 +1380,21 @@ async function downloadVoice() {
   dlg.addEventListener('close', () => { hidden = true; }, { once: true });
   dlg.showModal();
   try {
-    await voice.prepare(['tts', 'stt'], p => {
+    await voice.prepare(parts, p => {
       bar.value = p;
-      if (fresh) $('#voice-dialog-text').textContent = `${Math.round(p * 100)}% van ± ${voice.megabytes(['tts', 'stt'])} MB`;
+      if (fresh) $('#voice-dialog-text').textContent = `${Math.round(p * 100)}% van ± ${voice.megabytes(parts)} MB`;
       if (p >= 1) $('#voice-dialog-text').textContent = 'Opstarten…';
     });
     speech.setNeuralInstalled(true);
-    if (hidden) toast('De spreekmodus is klaar.', 3000, { label: 'Start', run: () => startSpeakMode() });
+    if (hidden) {
+      toast(speakOnly ? 'De stem is klaar.' : 'De spreekmodus is klaar.', 3000,
+        { label: 'Start', run: () => (speakOnly ? startListenMode() : startSpeakMode()) });
+    }
     return !hidden;
   } catch (err) {
     console.error(err);
     toast(navigator.onLine === false
-      ? 'Geen verbinding: de spreekmodus moet één keer gedownload worden.'
+      ? `Geen verbinding: ${speakOnly ? 'de stem' : 'de spreekmodus'} moet één keer gedownload worden.`
       : 'Downloaden lukte niet. Probeer het later opnieuw.', 4500);
     return false;
   } finally {
@@ -1409,12 +1416,23 @@ function itemsForListening(themeIds) {
   return base.filter(i => !seen.has(i.key) && seen.add(i.key) && supportedFor(i, listenEnv).length > 0);
 }
 
-function startListenMode(themeIds = [...selected]) {
+async function startListenMode(themeIds = [...selected]) {
   audio.arm();
   speech.arm();
   if (!speech.available()) {
-    toast('Er is geen Spaanse stem op dit toestel: luisteren lukt hier niet.', 4000);
-    return;
+    // Zonder stem van de browser kan de stem van de spreekmodus het overnemen.
+    const canDownload = voice.supported() && storage.get().settings.speech !== false;
+    if (!canDownload) {
+      toast('Er is geen Spaanse stem op dit toestel: luisteren lukt hier niet.', 4000);
+      return;
+    }
+    if (storage.get().settings.voice === false && (await voice.installed()).tts) {
+      storage.get().settings.voice = true;
+      storage.save();
+    }
+    if (!(await downloadVoice(['tts']))) return;
+    refreshVoiceSettings();
+    if (!speech.available()) return;
   }
   if (speech.listeningPaused()) {
     toast(`Je zette de luisteroefeningen even op pauze. Ze komen vanzelf terug.`, 3500, {
