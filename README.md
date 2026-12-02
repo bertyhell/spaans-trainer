@@ -150,7 +150,8 @@ flashcards en meerkeuze (`KINDS` in `js/types/index.js`; elke oefenvorm hoort bi
 die vormen; ▶ bij een soort start meteen een les met enkel die soort, zonder de vakjes te
 veranderen. In een les is koppelen één bord van tien woorden en een flashcard één kaart; staat
 één soort met een eigen scherm alleen aan, dan start ¡Vamos! dat scherm: de volledige
-koppelronde, de kaartenronde, de luisterles of de spreekmodus. Een flashcard beoordeel je zelf
+koppelronde, de kaartenronde, de luisterles of de spreekmodus. De koppel- en kaartenronde
+starten ook altijd met de knoppen naast ¡Vamos!. Een flashcard beoordeel je zelf
 en verschuift daarom geen doos.
 
 **Gemengde herhaling.** "Herhaal alles door elkaar" trekt uit alles wat je al eens zag, over

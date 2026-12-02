@@ -393,6 +393,9 @@ function refreshSelection() {
     summary = ready ? `${parts} · ${vocab} woorden` : 'Geen woorden in deze selectie';
   }
   $('#btn-start').disabled = !ready;
+  // De volledige koppel- en kaartenronde, los van de aangevinkte soorten.
+  $('#btn-match').disabled = vocab < MATCH_MIN;
+  $('#btn-flash').disabled = vocab === 0;
   $('#selection-summary').textContent = summary;
 }
 
@@ -1575,6 +1578,8 @@ function applyMotionPreference() {
 
 function wire() {
   $('#btn-start').addEventListener('click', () => startPractice(practiceThemes()));
+  $('#btn-match').addEventListener('click', () => startMatch(practiceThemes()));
+  $('#btn-flash').addEventListener('click', () => startFlash(practiceThemes()));
   // Onthoud welk onderdeel het laatst aangevinkt of meteen gestart werd.
   const rememberRow = e => {
     const box = e.target.closest('.row')?.querySelector('.row-check');
@@ -1603,12 +1608,12 @@ function wire() {
     }
     renderTree(); refreshStats(); show('screen-start');
   });
+  matchGridKeys($('#screen-match .match-grid'));
   $('#btn-quit-match').addEventListener('click', () => {
     // Wat je al gekoppeld hebt telt mee, ook als je vroeger stopt.
     if (match?.matched) match.finish();
     renderTree(); refreshStats(); show('screen-start');
   });
-  matchGridKeys($('#screen-match .match-grid'));
 
   document.querySelectorAll('.flash-dirs .chip').forEach(chip =>
     chip.addEventListener('click', () => toggleFlashDirection(chip.dataset.dir)));

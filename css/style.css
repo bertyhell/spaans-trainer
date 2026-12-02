@@ -585,6 +585,9 @@ textarea.answer-input { padding: 10px 14px; resize: vertical; font: inherit; fon
 .flash-settings .flash-dirs { flex-direction: column; }
 .chip { text-align: left; }
 
+/* Drie knoppen naast elkaar op een telefoon: minder opvulling. */
+#screen-start .action-row .btn { padding: 0 8px; }
+
 .flash-dirs { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
   flex: 1 1 auto; min-height: 44px; padding: 6px 14px;
