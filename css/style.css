@@ -465,7 +465,10 @@ textarea.answer-input { padding: 10px 14px; resize: vertical; font: inherit; fon
 .letter-fix { margin: 0; text-align: center; font-size: 1.15rem; font-weight: 700; color: var(--ok); }
 .letter-tray { display: flex; gap: 8px; align-items: flex-start; justify-content: center; }
 .letter-bank { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.letter-tile { min-width: 46px; min-height: 48px; padding: 6px; font-size: 1.3rem; font-weight: 700; }
+/* manipulation: twee keer snel tikken op een tegel zoomt niet in. */
+.letter-tile { min-width: 46px; min-height: 48px; padding: 6px; font-size: 1.3rem; font-weight: 700; touch-action: manipulation; }
+/* Gebruikt, maar dezelfde letter ligt nog ergens vrij: nog eens tikken mag. */
+.letter-tile.is-used.can-repeat { opacity: .55; }
 .letter-back { min-width: 46px; min-height: 48px; padding: 6px; color: var(--ink-soft); }
 .letter-back:disabled { opacity: .35; box-shadow: none; cursor: default; }
 

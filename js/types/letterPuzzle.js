@@ -91,8 +91,14 @@ export default {
       el('div', { class: 'letter-tray' }, bankRow, backspace),
     );
 
+    const freeTile = ch => tiles.find(x => x.ch === ch && !placed.includes(x));
+
     function place(t) {
-      if (locked || placed.includes(t) || placed.length >= letters.length) return;
+      if (locked || placed.length >= letters.length) return;
+      // Nog eens op een gebruikte tegel tikken mag zolang dezelfde letter nog
+      // ergens vrij ligt: dan gaat die andere tegel mee.
+      if (placed.includes(t)) t = freeTile(t.ch);
+      if (!t) return;
       placed.push(t);
       audio.tap();
       redraw();
@@ -109,9 +115,10 @@ export default {
       }));
       bankRow.replaceChildren(...tiles.map(t => {
         const used = placed.includes(t);
+        const again = used && Boolean(freeTile(t.ch));
         return el('button', {
-          class: `tile letter-tile${used ? ' is-used' : ''}`, type: 'button',
-          disabled: used || locked, onclick: () => place(t),
+          class: `tile letter-tile${used ? ' is-used' : ''}${again ? ' can-repeat' : ''}`, type: 'button',
+          disabled: (used && !again) || locked, onclick: () => place(t),
         }, t.ch);
       }));
       backspace.disabled = locked || !placed.length;
@@ -125,7 +132,7 @@ export default {
       if (locked || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === 'Backspace') { e.preventDefault(); backspace.click(); return; }
       if (e.key === 'Enter' && placed.length === letters.length) { e.preventDefault(); ctx.submit(); return; }
-      const t = e.key.length === 1 && tiles.find(x => x.ch === e.key.toLowerCase() && !placed.includes(x));
+      const t = e.key.length === 1 && freeTile(e.key.toLowerCase());
       if (t) { e.preventDefault(); place(t); }
     }
     document.addEventListener('keydown', onKey);
