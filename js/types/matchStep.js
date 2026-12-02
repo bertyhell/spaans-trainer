@@ -8,7 +8,7 @@
  * in één keer juist gekoppeld klimt een doos, een paar waar eerst een fout op
  * viel gaat terug. */
 
-import { el } from '../dom.js';
+import { el, matchGridKeys } from '../dom.js';
 import { shuffle } from '../random.js';
 import { MatchRound, clash } from '../matchRound.js';
 import { siblings } from '../data.js';
@@ -59,9 +59,11 @@ export default {
     const left = el('div', { class: 'match-col' }, cols.left.map(c => cellButton('left', c)));
     const right = el('div', { class: 'match-col' }, cols.right.map(c => cellButton('right', c)));
 
+    const grid = el('div', { class: 'match-grid' }, left, right);
+    matchGridKeys(grid);
     root.append(
       el('p', { class: 'q-instruction' }, 'Koppel het Spaanse woord aan de Nederlandse vertaling.'),
-      el('div', { class: 'match-grid' }, left, right),
+      grid,
     );
 
     function tap(side, id, node) {

@@ -133,3 +133,64 @@ export function splitGap(text) {
   const i = text.indexOf('___');
   return i === -1 ? [text, null] : [text.slice(0, i), text.slice(i + 3)];
 }
+
+/* Woorden koppelen met het toetsenbord: pijltjes boven/onder lopen door een
+ * kolom, links/rechts springen naar dezelfde rij in de andere kolom. Spatie
+ * (of Enter) op een woord kiest het, zoals elke knop. Zonder focus op het bord
+ * pakken de pijltjes het woord waar je laatst stond (of het eerste). */
+export function matchGridKeys(grid) {
+  const cols = () => [...grid.querySelectorAll('.match-col')];
+  const cells = col => [...col.children];
+  let last = { col: 0, row: 0 };
+
+  function focusNear(colIdx, row, dir = 1) {
+    const list = cells(cols()[colIdx] ?? cols()[0]);
+    for (let d = 0; d < list.length; d++) {
+      for (const r of dir > 0 ? [row + d, row - d] : [row - d, row + d]) {
+        if (list[r] && !list[r].disabled) {
+          list[r].focus();
+          last = { col: colIdx, row: r };
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function move(e, from) {
+    const ci = cols().findIndex(c => c.contains(from));
+    const ri = cells(cols()[ci]).indexOf(from);
+    const list = cells(cols()[ci]);
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') return focusNear(ci === 0 ? 1 : 0, ri);
+    const step = e.key === 'ArrowDown' ? 1 : -1;
+    for (let r = ri + step; r >= 0 && r < list.length; r += step) {
+      if (!list[r].disabled) { list[r].focus(); last = { col: ci, row: r }; return true; }
+    }
+    return true; // aan de rand: blijven staan, maar de pagina niet laten scrollen
+  }
+
+  const ARROWS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+  grid.addEventListener('keydown', e => {
+    if (!ARROWS.includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
+    const from = e.target.closest?.('.match-cell');
+    if (from && move(e, from)) e.preventDefault();
+  });
+  grid.addEventListener('focusin', e => {
+    const from = e.target.closest?.('.match-cell');
+    if (!from) return;
+    const ci = cols().findIndex(c => c.contains(from));
+    last = { col: ci, row: cells(cols()[ci]).indexOf(from) };
+  });
+
+  // Geen focus op het bord (begin, of het gekozen woord werd net uitgeschakeld
+  // of vervangen): de pijltjes brengen je terug.
+  function onDocKey(e) {
+    if (!grid.isConnected) { document.removeEventListener('keydown', onDocKey); return; }
+    if (!ARROWS.includes(e.key) || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (!grid.offsetParent || document.querySelector('dialog[open]')) return;
+    const a = document.activeElement;
+    if (grid.contains(a) || ['INPUT', 'TEXTAREA', 'SELECT'].includes(a?.tagName)) return;
+    if (focusNear(last.col, last.row)) e.preventDefault();
+  }
+  document.addEventListener('keydown', onDocKey);
+}

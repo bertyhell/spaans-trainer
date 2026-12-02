@@ -6,7 +6,7 @@ import * as storage from './storage.js';
 import * as scheduler from './scheduler.js';
 import * as speech from './speech.js';
 import * as audio from './audio.js';
-import { el, clear, speakerButton, FLAGS } from './dom.js';
+import { el, clear, speakerButton, FLAGS, matchGridKeys } from './dom.js';
 import { Session, itemsForThemes, itemsForMistakes, itemsForReview, REVIEW_MIN } from './session.js';
 import { supportedFor, LISTEN_TYPES, KINDS, typesForKinds } from './types/index.js';
 import { MatchRound } from './matchRound.js';
@@ -1608,6 +1608,7 @@ function wire() {
     if (match?.matched) match.finish();
     renderTree(); refreshStats(); show('screen-start');
   });
+  matchGridKeys($('#screen-match .match-grid'));
 
   document.querySelectorAll('.flash-dirs .chip').forEach(chip =>
     chip.addEventListener('click', () => toggleFlashDirection(chip.dataset.dir)));
