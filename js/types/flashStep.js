@@ -25,11 +25,24 @@ export default {
 
     const hint = el('p', { class: 'q-hint' }, 'Tik op de kaart om ze om te draaien.');
     const flipBtn = el('button', { class: 'btn btn--ghost', type: 'button', onclick: () => flip() }, 'Omdraaien');
+    const result = () => ({
+      correct: known === true,
+      selfGraded: true,
+      expected: `${atom.es} = ${atom.nl.join(', ')}`,
+      note: null,
+    });
+    const mark = () => {
+      knew.classList.toggle('is-chosen', known === true);
+      again.classList.toggle('is-chosen', known === false);
+    };
+    // Ook na het kiezen mag je nog van gedacht veranderen.
     const choose = k => {
-      if (known !== null) return;
+      if (known === k) return;
+      const first = known === null;
       known = k;
-      ctx.ready(true);
-      ctx.submit();
+      if (first) { ctx.ready(true); ctx.submit(); return; }
+      mark();
+      ctx.regrade?.(result());
     };
     const again = el('button', { class: 'btn btn--ghost', type: 'button', onclick: () => choose(false) }, '✗ Nog niet');
     const knew = el('button', { class: 'btn btn--primary', type: 'button', onclick: () => choose(true) }, '✓ Gekend');
@@ -54,17 +67,10 @@ export default {
 
     return {
       focus() { flipBtn.focus({ preventScroll: true }); },
-      check() {
-        return {
-          correct: known === true,
-          selfGraded: true,
-          expected: `${atom.es} = ${atom.nl.join(', ')}`,
-          note: null,
-        };
-      },
+      check: result,
       reveal() {
-        again.disabled = knew.disabled = true;
-        (known ? knew : again).classList.add('is-chosen');
+        hint.textContent = 'Van gedacht veranderd? Kies opnieuw.';
+        mark();
       },
     };
   },

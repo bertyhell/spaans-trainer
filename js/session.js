@@ -106,17 +106,19 @@ export class Session {
   get isLast() { return this.queue.slice(this.index + 1).every(q => q.intro); }
 
   /** Kiest de oefenvorm voor de huidige vraag. Een herkansing komt bij
-   *  voorkeur in een andere vorm: dezelfde knoppen nog eens aantikken leert weinig. */
-  chooseType() {
+   *  voorkeur in een andere vorm: dezelfde knoppen nog eens aantikken leert weinig.
+   *  @param notTypeId  deze vorm niet (bv. wie net niet kon spreken) */
+  chooseType(notTypeId = null) {
     const item = this.current;
     if (!item) return null;
+    const env = notTypeId ? { ...this.env, notTypes: [...(this.env.notTypes ?? []), notTypeId] } : this.env;
     const forced = item.forceTypeId && byId[item.forceTypeId];
-    if (forced && fits(forced, item, this.env)) {
+    if (forced && fits(forced, item, env)) {
       this.recentTypes.push(forced.id);
       return forced;
     }
     const recent = item.retryOf ? [...this.recentTypes, item.retryOf.typeId] : this.recentTypes;
-    const type = pickType(item, this.env, recent);
+    const type = pickType(item, env, recent);
     if (type) this.recentTypes.push(type.id);
     return type;
   }
@@ -194,6 +196,22 @@ export class Session {
     if (result.correct || typeof result.given !== 'string') return;
     const other = data.confusedWith(item.atom, result.given, item.direction);
     if (other) storage.recordConfusion(item.atomId, other.id);
+  }
+
+  /**
+   * Een flashcard opnieuw beoordelen: wie na "Gekend" toch "Nog niet" kiest
+   * (of omgekeerd), krijgt de herkansing erbij of net niet meer.
+   */
+  regrade(result) {
+    const item = this.current;
+    const entry = this.results.findLast(r => r.index === this.index);
+    if (!item || !entry || !result.selfGraded) return;
+    entry.correct = result.correct;
+    if (item.retryOf) { item.retryOf.retryCorrect = result.correct; return; }
+    if (item.easy) return;
+    const at = this.queue.findIndex((q, i) => i > this.index && q.retryOf === entry);
+    if (result.correct && at >= 0) this.queue.splice(at, 1);
+    else if (!result.correct && at < 0) this.scheduleRetry(item, entry);
   }
 
   /** Slaat de huidige vraag over zonder iets te bewaren (bv. geen microfoon). */

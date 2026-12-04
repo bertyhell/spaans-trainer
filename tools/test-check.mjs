@@ -1,7 +1,7 @@
 /* Eenheidstests voor de antwoordcontrole. Geen afhankelijkheden.
  * Uitvoeren:  node tools/test-check.mjs  */
 
-import { checkAnswer, stripAccents, levenshtein, stripArticle, normalize, expandVariants, speakable, setLexicon, diacriticClash, checkConjugation, synonymVariants } from '../js/check.js';
+import { checkAnswer, stripAccents, levenshtein, stripArticle, normalize, expandVariants, speakable, setLexicon, diacriticClash, checkConjugation, synonymVariants, collapseRepeats } from '../js/check.js';
 
 let failed = 0;
 const results = [];
@@ -18,6 +18,12 @@ function answer(input, accepted, opts) {
 function note(input, accepted) {
   return checkAnswer(input, accepted).note;
 }
+
+/* --- spraakherkenning: twee keer hetzelfde gehoord --- */
+t('herhaalde zin: één keer', collapseRepeats('hacer mi cama hacer mi cama'), 'hacer mi cama');
+t('herhaalde zin met punten', collapseRepeats('Hacer mi cama. Hacer mi cama.'), 'Hacer mi cama');
+t('geen herhaling: null', collapseRepeats('hacer mi cama'), null);
+t('half herhaald: null', collapseRepeats('hacer mi cama hacer'), null);
 
 /* --- exacte en alternatieve antwoorden --- */
 t('exacte match', answer('canción', ['canción']), true);

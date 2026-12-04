@@ -24,7 +24,7 @@
  * vergeten "de" minder telt dan een vergeten "estantería". */
 
 import { analyze } from './phonetic.js';
-import { speakable } from './check.js';
+import { speakable, collapseRepeats } from './check.js';
 
 /** Langere zinnen zijn eerder een geheugentest dan een uitspraakoefening. */
 const MAX_WORDS = 14;
@@ -155,6 +155,16 @@ export function wordState(match, evidence) {
  *            words: {text, ipa, state: 'ok'|'close'|'miss'}[], heardIpa: string}}
  */
 export function judge(text, heard, evidence = null) {
+  // Twee keer dezelfde zin gezegd: één keer volstaat, als dat beter scoort.
+  const once = collapseRepeats(heard);
+  if (once) {
+    const [a, b] = [judgeOnce(text, heard, evidence), judgeOnce(text, once, evidence)];
+    return b.score > a.score ? b : a;
+  }
+  return judgeOnce(text, heard, evidence);
+}
+
+function judgeOnce(text, heard, evidence) {
   const words = expectedWords(text);
   const heardIpa = heard ? analyze(heard, { mode: 'ipa' }).filter(t => t.spoken != null).map(t => t.ipa).join(' ') : '';
   const match = phoneMatch(words, simplePhones(heardIpa));

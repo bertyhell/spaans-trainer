@@ -46,5 +46,5 @@ export function renderIntro(item, root, { speech }) {
     ),
     el('p', { class: 'q-hint intro-later' }, 'Kijk en luister goed: straks vragen we het.'),
   );
-  setTimeout(() => speech.speak(atom.es), 250);
+  speech.autoplay(atom.es);
 }

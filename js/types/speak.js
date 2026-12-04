@@ -6,11 +6,11 @@
  *
  * Alleen als de browser kan luisteren én "Spreken" aangevinkt staat bij de
  * soorten oefeningen (env.onlyTypes, zie js/recognition.js). Kan je even niet
- * praten, dan sla je de vraag over zonder dat het als fout telt — en vraagt de
- * les het niet meer. */
+ * praten, dan krijg je dezelfde vraag in een andere vorm, en een kwartier geen
+ * spreekoefeningen (js/listenPause.js). */
 
 import { el } from '../dom.js';
-import { checkAnswer, normalize, stripAccents, levenshtein } from '../check.js';
+import { checkAnswer, normalize, stripAccents, levenshtein, collapseRepeats } from '../check.js';
 import { numberWords } from '../numerals.js';
 import * as recognition from '../recognition.js';
 
@@ -35,6 +35,18 @@ export function sentenceScore(expected, heard) {
   return Math.max(0, 1 - d / a.length);
 }
 
+/** Wat de herkenner hoorde, plus elke zin die twee keer gezegd werd maar één
+ *  keer: "hacer mi cama hacer mi cama" telt dan ook als "hacer mi cama". */
+export function withoutRepeats(heard) {
+  const out = [];
+  for (const h of heard) {
+    const once = collapseRepeats(h);
+    if (once) out.push(once);
+    out.push(h);
+  }
+  return [...new Set(out)];
+}
+
 /** De microfoonknop met wat er gehoord werd eronder. */
 function micPanel(ctx, onHeard) {
   const status = el('p', { class: 'mic-status', 'aria-live': 'polite' }, 'Tik op de microfoon en spreek.');
@@ -48,7 +60,7 @@ function micPanel(ctx, onHeard) {
       status.textContent = 'Ik luister…';
       session = recognition.listen();
       session.done
-        .then(heard => { status.textContent = `Ik hoorde: „${heard[0]}”`; onHeard(heard); })
+        .then(raw => { const heard = withoutRepeats(raw); status.textContent = `Ik hoorde: „${heard[0]}”`; onHeard(heard); })
         .catch(code => {
           status.textContent = recognition.errorText(code);
           if (code === 'not-allowed' || code === 'service-not-allowed') ctx.skip?.({ noSpeaking: true, quiet: true });
@@ -59,7 +71,7 @@ function micPanel(ctx, onHeard) {
   const skip = el('button', {
     class: 'link-btn', type: 'button',
     onclick: () => ctx.skip?.({ noSpeaking: true }),
-  }, 'Ik kan nu niet spreken — overslaan');
+  }, 'Ik kan nu niet spreken');
   return { node: el('div', { class: 'mic-panel' }, btn, status, skip), stop: () => session?.stop() };
 }
 
@@ -121,7 +133,7 @@ export const speakSentence = {
         el('button', { class: 'speaker', type: 'button', 'aria-label': 'Speel af', onclick: () => ctx.speech.speak(atom.es) }, '🔊')),
     );
     if (atom.nl) root.append(el('p', { class: 'q-hint' }, atom.nl));
-    setTimeout(() => ctx.speech.speak(atom.es), 250);
+    ctx.speech.autoplay(atom.es);
     const mic = micPanel(ctx, h => { heard = h; ctx.ready(true); });
     root.append(mic.node);
 

@@ -48,7 +48,7 @@ export const dialogueMeaning = {
         class: 'play-big', type: 'button', 'aria-label': 'Speel opnieuw af',
         onclick: () => ctx.speech.speak(atom.es),
       }, '🔊');
-      setTimeout(() => ctx.speech.speak(atom.es), 250);
+      ctx.speech.autoplay(atom.es);
       root.append(el('div', { class: 'q-prompt q-prompt--audio' }, play));
     } else {
       root.append(el('div', { class: 'q-prompt q-prompt--sentence' }, line(atom)));

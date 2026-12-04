@@ -65,7 +65,7 @@ export default {
       el('span', { class: 'say-es' }, c.pre, c.text, c.post),
       el('span', { class: 'say-ipa', 'aria-label': `uitspraak ${c.ipa}` }, c.ipa)));
 
-    const play = rate => { stopActive(); voice.say(text, { rate }).catch(() => {}); };
+    const play = rate => { stopActive(); ctx.speech.cancelAutoplay(); voice.say(text, { rate }).catch(() => {}); };
     const mine = el('button', {
       class: 'say-btn', type: 'button', hidden: true,
       onclick: () => { stopActive(); if (lastAudio) voice.playRecording(lastAudio); },
@@ -108,6 +108,7 @@ export default {
       if (finished) return;
       if (active) { active.stop(); return; }   // tweede tik: stoppen
       if (busy) return;
+      ctx.speech.cancelAutoplay();
       voice.stop();
       busy = true;
       mic.classList.add('is-listening');
@@ -168,7 +169,7 @@ export default {
     mic.addEventListener('click', listen);
 
     // Eerst horen, dan zeggen.
-    setTimeout(() => { if (!finished && !active) voice.say(text, { rate: 0.9 }).catch(() => {}); }, 300);
+    ctx.speech.autoplay(() => { if (!finished && !active) voice.say(text, { rate: 0.9 }).catch(() => {}); });
 
     return {
       focus() { mic.focus(); },

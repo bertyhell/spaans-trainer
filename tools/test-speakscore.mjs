@@ -27,6 +27,7 @@ t('zelfde zin: juist', judge('¿Cómo te llamas?', 'Como te llamas').verdict, 'o
 t('andere spelling, zelfde klank: juist', judge('Voy a ver la casa.', 'Boy a ber la caza').verdict, 'ok');
 t('"a ver" voor "haber": juist', judge('Va a haber fiesta.', 'Va a a ver fiesta').verdict, 'ok');
 t('cijfers in wat gehoord werd', judge('Tengo veinticinco años.', 'Tengo 25 años').verdict, 'ok');
+t('twee keer gezegd: juist', judge('Hacer mi cama.', 'hacer mi cama hacer mi cama').verdict, 'ok');
 t('niets gehoord is fout', judge('¿Cómo te llamas?', '').verdict, 'wrong');
 t('een andere zin is fout', judge('Me gusta mucho el chocolate.', 'Hoy hace calor en la playa').verdict, 'wrong');
 t('per woord gekleurd', states(judge('Me gusta mucho el chocolate.', 'Me gusta mucho el')), 'ok ok ok ok miss');

@@ -16,6 +16,7 @@ import { VERSION } from './version.js';
 import * as hints from './hints.js';
 import * as recognition from './recognition.js';
 import { renderIntro } from './intro.js';
+import { pauseSpeaking, SPEAK_PAUSE_MINUTES } from './listenPause.js';
 import { hideGloss } from './gloss.js';
 import * as voice from './voice/index.js';
 import { sayText, stopListening } from './types/repeat.js';
@@ -83,12 +84,30 @@ function toast(msg, ms = 2200, action = null) {
   }
   t.hidden = false;
   t.classList.add('is-visible');
+  placeToast();
   clearTimeout(toast._t);
   toast._t = setTimeout(() => {
     t.classList.remove('is-visible');
     setTimeout(() => { t.hidden = true; }, 250);
   }, ms);
 }
+
+/* Het schermtoetsenbord van een gsm verkleint enkel het zichtbare deel van
+ * de pagina: een melding onderaan viel erachter. Is het toetsenbord open en
+ * is er boven nog plaats, dan schuift de melding mee naar boven. */
+const TOAST_GAP = 12;
+function placeToast() {
+  const t = $('#toast');
+  const vv = window.visualViewport;
+  if (t.hidden || !vv) return;
+  const keyboard = Math.max(0, window.innerHeight - (vv.height + vv.offsetTop));
+  const room = vv.height - t.offsetHeight - 2 * TOAST_GAP;
+  // Onder 100 px is het geen toetsenbord maar een adresbalk die inschuift.
+  const lift = keyboard > 100 && room > 0;
+  t.style.bottom = lift ? `${keyboard + TOAST_GAP}px` : '';
+}
+window.visualViewport?.addEventListener('resize', placeToast);
+window.visualViewport?.addEventListener('scroll', placeToast);
 
 /**
  * Een vraag in een eigen dialoogvenster, in plaats van confirm() of prompt().
@@ -466,7 +485,9 @@ function startLesson(themeIds, { items = itemsForThemes(themeIds), mistakes = fa
   nextQuestion();
 }
 
-function nextQuestion() {
+/** @param type  deze vorm, in plaats van er een te kiezen (dezelfde vraag anders) */
+function nextQuestion(type = null) {
+  speech.cancelAutoplay();
   if (session.done) return finishLesson();
   hideGloss();
   window.scrollTo(0, 0);
@@ -474,7 +495,7 @@ function nextQuestion() {
 
   answered = false;
   unlockNext();
-  activeType = session.chooseType();
+  activeType = type ?? session.chooseType();
   if (!activeType) { session.next(); return nextQuestion(); }
 
   const root = $('#question-root');
@@ -491,21 +512,37 @@ function nextQuestion() {
     speech,
     ready: on => { if (!answered) btn.disabled = !on; },
     submit: () => { if (!answered && !btn.disabled) doCheck(); },
-    // Overslaan zonder te bewaren, bv. wie nu niet hardop kan spreken. Die
-    // keuze geldt voor de rest van de les.
+    // Een flashcard na het antwoord anders beoordelen.
+    regrade: result => {
+      if (!answered) return;
+      session.regrade(result);
+      renderLessonProgress();
+      showFeedback(result);
+    },
+    // Wie nu niet kan spreken of luisteren, krijgt dezelfde vraag in een
+    // andere vorm; lukt dat niet, dan overslaan zonder te bewaren.
     skip: ({ noSpeaking = false, noListening = false, quiet = false } = {}) => {
       if (answered) return;
-      if (noSpeaking) session.env.noSpeaking = true;
-      // Een kwartier geen luistervragen, ook in volgende lessen.
+      // Een geweigerde microfoon: de rest van de les niets meer hardop.
+      if (noSpeaking && quiet) session.env.noSpeaking = true;
+      // "Ik kan nu niet …": een kwartier niet meer, ook in volgende lessen.
+      else if (noSpeaking) pauseSpeaking();
       if (noListening) speech.pauseListening();
       speech.stop();
+      const other = noSpeaking || noListening ? session.chooseType(activeType.id) : null;
       if (!quiet) {
-        toast(noSpeaking ? 'Overgeslagen — deze les vraagt niets meer hardop.'
-          : noListening ? `Overgeslagen — ${speech.LISTEN_PAUSE_MINUTES} minuten geen luisteroefeningen.`
-          : 'Overgeslagen.');
+        const what = noSpeaking ? `${SPEAK_PAUSE_MINUTES} minuten geen spreekoefeningen`
+          : noListening ? `${speech.LISTEN_PAUSE_MINUTES} minuten geen luisteroefeningen` : null;
+        toast(!what ? 'Overgeslagen.'
+          : other ? `Dezelfde vraag, anders — ${what}.`
+          : `Overgeslagen — ${what}.`);
       }
       // Een geweigerde microfoon: eerst de melding laten lezen.
-      setTimeout(() => { session.skip(); nextQuestion(); }, quiet ? 1600 : 0);
+      setTimeout(() => {
+        if (other) { nextQuestion(other); return; }
+        session.skip();
+        nextQuestion();
+      }, quiet ? 1600 : 0);
       answered = true;
     },
   };

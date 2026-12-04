@@ -90,7 +90,26 @@ export const slowText = text => text.split(/\s+/)
 
 export const SLOW_RATE = 0.65;
 
+/* Een nieuwe vraag spreekt zichzelf even later uit, niet meteen: zo heb je de
+ * tijd om de telefoon tegen je oor te houden. Elke andere uitspraak (of een
+ * nieuwe vraag) annuleert wat nog wacht. */
+export const AUTOPLAY_DELAY = 1500;
+let autoplayTimer = null;
+
+export function cancelAutoplay() {
+  clearTimeout(autoplayTimer);
+  autoplayTimer = null;
+}
+
+/** Speelt `fn` (standaard: dit Spaans uitspreken) af na AUTOPLAY_DELAY. */
+export function autoplay(what, delay = AUTOPLAY_DELAY) {
+  cancelAutoplay();
+  const fn = typeof what === 'function' ? what : () => speak(what);
+  autoplayTimer = setTimeout(() => { autoplayTimer = null; fn(); }, delay);
+}
+
 export function speak(text, { rate = 0.9, slow = false } = {}) {
+  cancelAutoplay();
   if (storage.get().settings.speech === false) return;
   // "el frigo(rífico)" of "sencillo/-a" hardop voorlezen klinkt nergens naar.
   let say = speakable(text);
@@ -104,6 +123,7 @@ export function speak(text, { rate = 0.9, slow = false } = {}) {
 }
 
 export function stop() {
+  cancelAutoplay();
   synth?.cancel();
   neural.stop();
 }

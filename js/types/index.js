@@ -22,7 +22,7 @@ import typeAnswer from './typeAnswer.js';
 import articlePicker from './articlePicker.js';
 import fillGap from './fillGap.js';
 import wordBank, { listenBuild } from './wordBank.js';
-import { listeningPaused } from '../listenPause.js';
+import { listeningPaused, speakingPaused } from '../listenPause.js';
 import accents from './accents.js';
 import oddOneOut from './oddOneOut.js';
 import irregularVerb from './irregularVerb.js';
@@ -202,6 +202,10 @@ export function weightFor(typeId, box) {
  * en samen een kwartier weg na "ik kan nu niet luisteren". */
 export const LISTEN_TYPES = ['listenBuild', 'dictation', 'listenType', 'listenChoose', 'numeralListen', 'minimalPair'];
 
+/** De vormen waarin je zelf hardop spreekt (buiten de spreekmodus): een
+ * kwartier weg na "ik kan nu niet spreken". */
+export const SPEAK_TYPES = ['speakWord', 'speakSentence'];
+
 /**
  * De soorten oefeningen die je op het startscherm aan- en uitvinkt. Elke vorm
  * hoort bij precies één soort (tools/test-scheduler.mjs bewaakt dat). Een vorm
@@ -236,7 +240,9 @@ export const typesForKinds = kindIds =>
 /** Past deze vorm bij dit item, binnen wat de les toelaat (env.onlyTypes, luisterpauze)? */
 export function fits(type, item, env) {
   if (env.onlyTypes && !env.onlyTypes.includes(type.id)) return false;
+  if (env.notTypes?.includes(type.id)) return false;
   if (LISTEN_TYPES.includes(type.id) && listeningPaused()) return false;
+  if (SPEAK_TYPES.includes(type.id) && speakingPaused()) return false;
   try { return type.supports(item, env); }
   catch { return false; }
 }

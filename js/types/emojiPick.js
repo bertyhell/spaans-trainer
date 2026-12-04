@@ -50,7 +50,7 @@ export default {
         speakerButton(atom.es, ctx.speech)),
     );
     // De les start vanuit een tik, dus meteen uitspreken mag.
-    if (ctx.speech.available()) setTimeout(() => ctx.speech.speak(atom.es), 250);
+    if (ctx.speech.available()) ctx.speech.autoplay(atom.es);
 
     const opts = optionList(options.map(o => ({
       value: o.id,

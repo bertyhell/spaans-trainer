@@ -238,6 +238,34 @@ reset();
   t('geen tweede herkansing', s.queue.filter(q => q.key === 'q0').length, 2);
 }
 
+/* ---------------- les: flashcard opnieuw beoordelen ---------------- */
+reset();
+{
+  const s = Object.create(Session.prototype);
+  const mk = id => ({ atomId: id, key: id, direction: 'nl2es', atom: { id } });
+  Object.assign(s, { index: 0, results: [], recentTypes: [], questions: 5, env: {},
+    queue: ['q0', 'q1', 'q2', 'q3', 'q4'].map(mk) });
+  const r = correct => ({ correct, selfGraded: true, expected: 'x', note: null });
+  s.submit({ id: 'flashStep' }, r(true));
+  t('gekend: geen herkansing', s.queue.length, 5);
+  s.regrade(r(false));
+  t('toch nog niet: herkansing erbij', s.queue.filter(q => q.retryOf).length, 1);
+  t('uitslag aangepast', s.results[0].correct, false);
+  s.regrade(r(true));
+  t('toch gekend: herkansing weer weg', s.queue.length, 5);
+  t('uitslag weer juist', s.results[0].correct, true);
+}
+
+/* ---------------- les: dezelfde vraag in een andere vorm ---------------- */
+reset();
+{
+  const s = Object.create(Session.prototype);
+  Object.assign(s, { index: 0, results: [], recentTypes: [], env: { onlyTypes: ['flashStep', 'speakWord'] },
+    queue: [{ atomId: 'v1', key: 'v1', direction: 'nl2es', atom: { id: 'v1', kind: 'vocab', es: 'x', nl: ['y'] } }] });
+  t('andere vorm dan de uitgesloten', s.chooseType('speakWord')?.id, 'flashStep');
+  t('geen andere vorm: null', s.chooseType('flashStep'), null);
+}
+
 /* ---------------- reservekopie ---------------- */
 reset();
 {

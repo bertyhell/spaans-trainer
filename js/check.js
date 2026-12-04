@@ -38,6 +38,22 @@ export function normalize(s) {
     .trim();
 }
 
+/** Spraakherkenning hoort soms dezelfde zin twee keer ("hacer mi cama hacer
+ *  mi cama"), bv. wie het herhaalt. Dan volstaat één keer; anders null. */
+export function collapseRepeats(s) {
+  const words = String(s ?? '').trim().split(/\s+/).filter(Boolean);
+  const key = w => stripAccents(normalize(w)).replace(/[."«»“”]/g, '');
+  const keys = words.map(key);
+  const n = words.length;
+  for (let len = 1; len <= n / 2; len++) {
+    if (n % len) continue;
+    if (keys.every((k, i) => k === keys[i % len])) {
+      return words.slice(0, len).join(' ').replace(/[.,;:]+$/, '');
+    }
+  }
+  return null;
+}
+
 /** Verwijdert diakritische tekens, maar behoudt de ñ — die is een eigen letter.
  *  año en ano zijn verschillende woorden: dat mag geen "accentfoutje" heten. */
 export function stripAccents(s) {

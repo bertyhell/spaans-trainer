@@ -156,6 +156,9 @@ h1.brand { display: flex; align-items: center; gap: 8px; }
 }
 .btn:active:not(:disabled) { transform: translateY(2px); box-shadow: var(--shadow); }
 .btn:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
+/* Een uitgeschakelde knop vangt geen tikken op: een lange tik zou anders de
+ * tekst erop selecteren (bv. de opties na het antwoord). */
+button:disabled, button:disabled * { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 
 .btn--primary { background: var(--brand); color: var(--brand-ink); }
 .btn--ghost { background: var(--surface); color: var(--ink); border: 2px solid var(--line); }
