@@ -250,8 +250,9 @@ export function diacriticClash(given, expected) {
  *        "bijna". Voor Nederlandse antwoorden: daar zijn ze geen leerstof,
  *        en zonnecreme is evengoed als zonnecrème.
  * @param opts.lenient  ruimer met typfouten: tot drie letters ernaast (naar
- *        verhouding tot de woordlengte). Voor Nederlandse antwoorden: we leren
- *        Spaans, dus Nederlands mag vergevingsgezind zijn.
+ *        verhouding tot de woordlengte), en zo'n tikfout telt gewoon als juist.
+ *        Voor Nederlandse antwoorden: we leren Spaans, dus Nederlands mag
+ *        vergevingsgezind zijn.
  * @param opts.rejectNear     vormen die nooit als typfout mogen doorgaan.
  *        Cruciaal bij vervoegingen: "tuvo" ligt één letter van "tuve", maar is
  *        een andere persoon — dat aanvaarden zou de verkeerde vorm aanleren.
@@ -342,14 +343,19 @@ export function checkAnswer(input, accepted, { strictAccents = false, ignoreAcce
     // heeft het al beoordeeld; hier doorlaten zou strictAccents uithollen.
     // Onder de 5 letters is één afwijking te vaak een écht ander woord.
     const allowed = b => lenient
-      ? (b.length >= 8 ? 3 : b.length >= 6 ? 2 : b.length >= 5 ? 1 : 0)
+      ? (b.length >= 7 ? 3 : b.length >= 5 ? 2 : b.length >= 4 ? 1 : 0)
       : (b.length >= 5 ? 1 : 0);
     const bare = s => lenient ? squash(stripAccents(s)) : stripAccents(s);
     // Een ander cijfer is een ander getal, geen typfout.
     const sameDigits = (a, b) => a.replace(/\D/g, '') === b.replace(/\D/g, '');
     const typo = (a, b) => stripAccents(a) !== stripAccents(b) && sameDigits(a, b)
       && levenshtein(bare(a), bare(b), allowed(b)) <= allowed(b);
-    if (find(typo)) return { correct: true, almost: true, expected: canonical, note: `¡Casi! Typfoutje, juist is: ${matched}` };
+    if (find(typo)) {
+      // Nederlands is geen leerstof: een tikfout is gewoon juist, met de
+      // spelling erbij. In het Spaans is het "bijna".
+      if (lenient) return { correct: true, expected: canonical, note: `Juiste spelling: ${matched}` };
+      return { correct: true, almost: true, expected: canonical, note: `¡Casi! Typfoutje, juist is: ${matched}` };
+    }
   }
 
   if (wrongArticle) {

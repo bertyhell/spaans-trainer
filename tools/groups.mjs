@@ -42,7 +42,7 @@ export const GROUPS = [
   },
   {
     id: 'g-vrijetijd', title: 'Vrije tijd', emoji: '🎲',
-    themes: ['vrije-tijd', 'hobbys', 'sport', 'spel', 'muziekinstrumenten'],
+    themes: ['vrije-tijd', 'hobbys', 'sport', 'spel', 'muziekinstrumenten', ...contentThemesOf('g-vrijetijd')],
   },
   {
     id: 'g-dagelijks', title: 'Dagelijks leven', emoji: '🕘',

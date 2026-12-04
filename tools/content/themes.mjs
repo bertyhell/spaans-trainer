@@ -43,6 +43,8 @@ export const CONTENT_THEMES = [
   // Basiswoorden die de cursus als gekend veronderstelt (tools/content/a1-basics.mjs).
   { id: 'getallen', label: 'Getallen', emoji: '🔢', group: 'g-dagelijks' },
   { id: 'waar-is-het', label: 'Waar is het? (voor, achter, op …)', emoji: '📍', group: 'g-huis' },
+  // Thema's naar betekenis, niet naar het hoofdstuk waar een woord in staat.
+  { id: 'cultuur', label: 'Cultuur en geschiedenis', emoji: '🏛️', group: 'g-vrijetijd' },
 
   // balanced: een les trekt evenveel uit woorden, werkwoorden, grammatica en
   // vaardigheden (js/scheduler.js, drawBalanced).

@@ -19,6 +19,17 @@ export const EXTRA_NL = {
   'v.la-gente-del-lugar': ['de lokale bevolking'],
   'v.a-jugar': ['komaan, laten we spelen!', 'kom, laten we spelen!', 'spelen maar!'],
   'v.a-su-derecha': ['aan uw rechterkant', 'aan uw rechterzijde', 'rechts van jou'],
+  'v.ir-a-comer': ['uit gaan eten'],
+  'v.ir-al-cine': ['naar de cinema gaan', 'naar de film gaan'],
+  'v.ir-al-cine-al-teatro': ['naar de cinema gaan'],
+  // Eén woord of twee: handballen = handbal spelen.
+  'v.jugar-al-baloncesto': ['basketbal spelen'],
+  'v.jugar-al-balonmano': ['handbal spelen'],
+  'v.jugar-al-futbol': ['voetbal spelen'],
+  'v.jugar-al-golf': ['golf spelen'],
+  'v.jugar-al-tenis': ['tennis spelen'],
+  'v.jugar-al-voleibol': ['volleybal spelen'],
+  'v.jugar-al-ajedrez': ['schaak spelen'],
 };
 
 /** Emoji die een dubbelzinnige vertaling uit elkaar houdt: "arm" (pobre) is
@@ -70,6 +81,8 @@ export const MOVE = {
   'v.la-costa-mediterranea': 'aardrijkskunde',
   'v.las-islas-canarias': 'aardrijkskunde',
   'v.los-pirineos': 'aardrijkskunde',
+
+  'v.el-templo': 'cultuur',
 };
 
 export const DROP = [

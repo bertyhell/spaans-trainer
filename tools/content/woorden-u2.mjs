@@ -44,7 +44,8 @@ const page210 = [
   w(210, 'paso-por-tu-casa', AFSPREKEN, '¿Paso por tu casa?', ['Zal ik bij je langskomen?', 'Kom ik bij je langs?'], 'other'),
   w(210, 'pasar-por', AFSPREKEN, 'pasar por', ['langsgaan bij', 'langskomen bij', 'langsgaan', 'langskomen'], 'verb'),
   w(210, 'vale', AFSPREKEN, 'vale', ['oké', 'dat is goed'], 'other', { note: '¿Vale? = Oké?, Goed?' }),
-  w(210, 'vienes-conmigo', AFSPREKEN, '¿Vienes conmigo?', ['Ga je met me mee?', 'Ga je mee?', 'Kom je mee?'], 'other'),
+  w(210, 'vienes-conmigo', AFSPREKEN, '¿Vienes conmigo?', ['Ga je met me mee?', 'Ga je mee?', 'Kom je mee?',
+    'Kom je met me mee?', 'Kom je met mij mee?', 'Ga je met mij mee?', 'Kom je mee met mij?', 'Ga je mee met mij?'], 'other'),
   w(210, 'con-mucho-gusto', AFSPREKEN, 'Con mucho gusto.', ['Heel graag.', 'Met plezier.'], 'other'),
   w(210, 'que-bien', AFSPREKEN, '¡Qué bien!', ['Wat goed!', 'Wat fijn!'], 'other'),
   w(210, 'que-pena', AFSPREKEN, '¡Qué pena!', ['Wat jammer!', 'Jammer!'], 'other'),
@@ -70,7 +71,7 @@ const page210 = [
     { note: 'dar: yo doy' }),
   n(210, 'la-vuelta', 'vrije-tijd', 'la vuelta', ['de ronde', 'het rondje'], 'f', 'sg',
     { note: 'Ook: de terugweg (un billete de ida y vuelta = een retourtje).' }),
-  w(210, 'salir-a-comer', 'vrije-tijd', 'salir a comer', ['uit eten gaan'], 'verb', { note: 'salir: yo salgo' }),
+  w(210, 'salir-a-comer', 'vrije-tijd', 'salir a comer', ['uit eten gaan', 'uit gaan eten'], 'verb', { note: 'salir: yo salgo' }),
   w(210, 'igual-que', 'vergelijken', 'igual que', ['net als', 'net zoals'], 'other'),
   w(210, 'social', 'eigenschappen', 'social', ['sociaal'], 'adj'),
   n(210, 'la-anecdota', 'ww-praten', 'la anécdota', ['de anekdote'], 'f', 'sg'),
@@ -176,7 +177,7 @@ const page212 = [
   n(212, 'la-isla-de-pascua', 'aardrijkskunde', 'la Isla de Pascua', ['Paaseiland'], 'f', 'sg'),
   w(212, 'misterioso-a', 'eigenschappen', 'misterioso/-a', ['geheimzinnig', 'mysterieus'], 'adj'),
   w(212, 'milenario-a', 'eigenschappen', 'milenario/-a', ['duizenden jaren oud', 'heel oud', 'eeuwenoud'], 'adj'),
-  n(212, 'los-moai', 'plaatsen-en-natuur', 'los moái', ['de moai', 'de moai-beelden'], 'm', 'pl',
+  n(212, 'los-moai', 'cultuur', 'los moái', ['de moai', 'de moai-beelden'], 'm', 'pl',
     { note: 'De stenen beelden op Paaseiland.' }),
   n(212, 'el-punto-de-encuentro', AFSPREKEN, 'el punto de encuentro', ['het trefpunt', 'de ontmoetingsplaats'], 'm', 'sg'),
   n(212, 'la-fundacion', 'plaatsen-en-natuur', 'la fundación', ['de stichting', 'de oprichting'], 'f', 'sg'),
@@ -184,8 +185,8 @@ const page212 = [
     { note: 'Voor een vrouw zegt men ook la poetisa.' }),
   w(212, 'intenso-a', 'eigenschappen', 'intenso/-a', ['intens', 'intensief', 'bruisend'], 'adj'),
   w(212, 'hacer-windsurf', 'sport', 'hacer windsurf', ['windsurfen'], 'verb'),
-  w(212, 'mercurio', 'mensen', 'Mercurio', ['Mercurius'], 'noun', { note: 'De Romeinse bode van de goden.' }),
-  n(212, 'la-epoca-colonial', 'tijd-en-uur', 'la época colonial', ['de koloniale tijd'], 'f', 'sg'),
+  w(212, 'mercurio', 'cultuur', 'Mercurio', ['Mercurius'], 'noun', { note: 'De Romeinse bode van de goden.' }),
+  n(212, 'la-epoca-colonial', 'cultuur', 'la época colonial', ['de koloniale tijd'], 'f', 'sg'),
   w(212, 'hay-que', 'ww-denken', 'hay que', ['je moet', 'men moet'], 'other',
     { note: 'hay que + infinitief: Hay que reservar. = Je moet reserveren.' }),
   w(212, 'fresco-a', 'bereiding', 'fresco/-a', ['vers', 'fris'], 'adj'),
@@ -202,7 +203,7 @@ const page212 = [
 ];
 
 const page213 = [
-  n(213, 'la-exposicion', 'vrije-tijd', 'la exposición', ['de tentoonstelling'], 'f', 'sg'),
+  n(213, 'la-exposicion', 'cultuur', 'la exposición', ['de tentoonstelling'], 'f', 'sg'),
 ];
 
 export default {

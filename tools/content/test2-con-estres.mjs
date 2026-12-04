@@ -153,7 +153,7 @@ const words = [
   vocab('no-esta-mal', 'huis', 'No está mal.', ['Niet slecht.', 'Het valt mee.'], 'other', { memo: 'mal zonder -o: het is een bijwoord, net als bien (está bien, no está mal).' }),
   // datos biográficos (p. 38)
   vocab('nacer', 'ww-overig', 'nacer', ['geboren worden'], 'verb', { regular: false, change: 'yo nazco', note: 'Je geboorte is één afgelopen moment: nací (indefinido). ¿Dónde naciste? — Nací en Gante.', memo: 'Vgl. natal en Frans naître; el nacimiento = de geboorte. Waar Nederlands "ik ben geboren" zegt, zegt het Spaans in één woord: nací.' }),
-  vocab('el-colegio', 'mensen', 'el colegio', ['de school', 'de lagere school'], 'noun', { gender: 'm', number: 'sg', srcLabel: SRC.oral, memo: 'Vals vriend: el colegio is een gewone school (vgl. Frans le collège), geen college aan de universiteit. Ook: la escuela.' }),
+  vocab('el-colegio', 'ww-leren', 'el colegio', ['de school', 'de lagere school'], 'noun', { gender: 'm', number: 'sg', srcLabel: SRC.oral, memo: 'Vals vriend: el colegio is een gewone school (vgl. Frans le collège), geen college aan de universiteit. Ook: la escuela.' }),
   // afspreken (p. 28, vocabulario extra)
   vocab('la-cita', 'afspreken-en-plannen', 'la cita', ['de afspraak', 'het afspraakje', 'de date'], 'noun', { gender: 'f', number: 'sg', srcLabel: SRC.oral, memo: 'Vgl. citeren: iemand oproepen om te komen. ¿Tuviste una cita ayer? = Had je gisteren een afspraakje?' }),
   vocab('te-apetece', 'afspreken-en-plannen', '¿Te apetece …?', ['Heb je zin om …?', 'Heb je zin in …?'], 'other', { srcLabel: SRC.voc, note: 'Werkt zoals gustar: me apetece, te apetece. Weigeren: No me apetece mucho.', memo: 'Vgl. appetijt: waar je trek in hebt. ¿Te apetece ir a un museo?' }),

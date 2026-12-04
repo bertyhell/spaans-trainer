@@ -137,6 +137,9 @@ const NL = { ignoreAccents: true, lenient: true };
 t('hoe lang voor hoelang', checkAnswer('hoe lang', ['Hoelang?'], NL), { correct: true, expected: 'Hoelang?', note: null });
 t('e mail voor e-mail', answer('de e mail', ['de e-mail'], NL), true);
 t('los en typfout samen', answer('hoe lnag', ['Hoelang?'], NL), true);
+t('nl: tikfout is gewoon juist', checkAnswer('fotos makn', ["foto's maken"], NL).almost, undefined);
+t('nl: drie letters ernaast', answer('foots makn', ["foto's maken"], NL), true);
+t('nl: kort woord blijft streng', answer('kot', ['kat'], NL), false);
 t('Spaans: spaties blijven tellen', checkAnswer('para guas', ['el paraguas']).note === null, false);
 
 /* --- vervoeging: onderwerp mag erbij --- */
