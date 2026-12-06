@@ -487,7 +487,7 @@ function startLesson(themeIds, { items = itemsForThemes(themeIds), mistakes = fa
 
 /** @param type  deze vorm, in plaats van er een te kiezen (dezelfde vraag anders) */
 function nextQuestion(type = null) {
-  speech.cancelAutoplay();
+  speech.newQuestion();
   if (session.done) return finishLesson();
   hideGloss();
   window.scrollTo(0, 0);
@@ -1186,6 +1186,7 @@ function nextFlashCard() {
 
   const node = flashCardNode(flash.current);
   flashCard = { node, flipped: false, revealed: false, leaving: false };
+  speech.newQuestion();
   $('#flash-stage').replaceChildren(node);
   $('#flash-live').textContent = faceText(flash.current, 'front');
   $('#btn-flash-flip').focus({ preventScroll: true });

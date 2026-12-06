@@ -130,7 +130,7 @@ export const speakSentence = {
       el('p', { class: 'q-instruction' }, 'Luister en zeg de zin na'),
       el('div', { class: 'q-prompt q-prompt--sentence' },
         el('span', { lang: 'es' }, atom.es),
-        el('button', { class: 'speaker', type: 'button', 'aria-label': 'Speel af', onclick: () => ctx.speech.speak(atom.es) }, '🔊')),
+        el('button', { class: 'speaker', type: 'button', 'aria-label': 'Speel af', onclick: () => ctx.speech.tap(atom.es) }, '🔊')),
     );
     if (atom.nl) root.append(el('p', { class: 'q-hint' }, atom.nl));
     ctx.speech.autoplay(atom.es);

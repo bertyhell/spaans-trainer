@@ -42,12 +42,12 @@ export default {
     const other = partnerFace(partners[Math.floor(Math.random() * partners.length)], atom);
 
     const play = rate => ctx.speech.speak(me.es, { rate });
-    setTimeout(() => play(0.85), 250);
+    ctx.speech.autoplay(() => play(0.85));
     root.append(
       el('p', { class: 'q-instruction' }, 'Welk woord hoor je? Let op de klemtoon en de r.'),
       el('div', { class: 'q-prompt q-prompt--audio' },
-        el('button', { class: 'play-big', type: 'button', 'aria-label': 'Speel opnieuw af', onclick: () => play(0.85) }, '🔊'),
-        el('button', { class: 'play-slow', type: 'button', 'aria-label': 'Speel traag af', onclick: () => play(0.55) }, '🐢')),
+        el('button', { class: 'play-big', type: 'button', 'aria-label': 'Speel opnieuw af', onclick: () => ctx.speech.tap(() => play(0.85)) }, '🔊'),
+        el('button', { class: 'play-slow', type: 'button', 'aria-label': 'Speel traag af', onclick: () => ctx.speech.tap(() => play(0.55)) }, '🐢')),
     );
 
     const options = shuffle([me, other]);
@@ -61,7 +61,7 @@ export default {
         opts.reveal(me.es);
         // Na het nakijken: beide nog eens beluisteren, naast elkaar.
         root.append(el('div', { class: 'pair-replay' }, options.map(o =>
-          el('button', { class: 'btn btn--ghost pair-play', type: 'button', lang: 'es', onclick: () => ctx.speech.speak(o.es, { rate: 0.8 }) },
+          el('button', { class: 'btn btn--ghost pair-play', type: 'button', lang: 'es', onclick: () => ctx.speech.tap(() => ctx.speech.speak(o.es, { rate: 0.8 })) },
             `🔊 ${o.es}`))));
       },
     };

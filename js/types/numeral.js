@@ -126,13 +126,13 @@ export const numeralListen = {
   render(item, root, ctx) {
     const sample = generate(item.atom);
     const play = rate => ctx.speech.speak(sample.words, { rate });
-    setTimeout(() => play(0.9), 250);
+    ctx.speech.autoplay(() => play(0.9));
 
     root.append(
       el('p', { class: 'q-instruction' }, 'Wat hoor je? Schrijf het in cijfers.'),
       el('div', { class: 'q-prompt q-prompt--audio' },
-        el('button', { class: 'play-big', type: 'button', 'aria-label': 'Speel opnieuw af', onclick: () => play(0.9) }, '🔊'),
-        el('button', { class: 'play-slow', type: 'button', 'aria-label': 'Speel traag af', onclick: () => play(0.6) }, '🐢')),
+        el('button', { class: 'play-big', type: 'button', 'aria-label': 'Speel opnieuw af', onclick: () => ctx.speech.tap(() => play(0.9)) }, '🔊'),
+        el('button', { class: 'play-slow', type: 'button', 'aria-label': 'Speel traag af', onclick: () => ctx.speech.tap(() => play(0.6)) }, '🐢')),
     );
     const input = textInput(ctx, {
       lang: 'nl', placeholder: `bv. ${DIGIT_PLACEHOLDER[sample.kind]}`, label: 'In cijfers',

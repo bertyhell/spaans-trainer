@@ -53,7 +53,7 @@ export function speakerButton(text, speech) {
     class: 'speaker',
     type: 'button',
     'aria-label': `Spreek uit: ${text}`,
-    onclick: e => { e.preventDefault(); speech.speak(text); },
+    onclick: e => { e.preventDefault(); speech.tap(text); },
   }, '🔊');
 }
 

@@ -90,26 +90,49 @@ export const slowText = text => text.split(/\s+/)
 
 export const SLOW_RATE = 0.65;
 
-/* Een nieuwe vraag spreekt zichzelf even later uit, niet meteen: zo heb je de
- * tijd om de telefoon tegen je oor te houden. Elke andere uitspraak (of een
- * nieuwe vraag) annuleert wat nog wacht. */
-export const AUTOPLAY_DELAY = 1500;
+/* Afspelen in een vraag. De eerste keer meteen (een nieuwe vraag spreekt
+ * zichzelf uit). Tik je daarna zelf nog eens op afspelen, dan wacht het even:
+ * zo heb je de tijd om de telefoon tegen je oor te houden. Elke andere
+ * uitspraak (of een nieuwe vraag) annuleert wat nog wacht. */
+export const AUTOPLAY_DELAY = 250;
+export const REPLAY_DELAY = 1200;
 let autoplayTimer = null;
+let played = false;
 
 export function cancelAutoplay() {
   clearTimeout(autoplayTimer);
   autoplayTimer = null;
 }
 
-/** Speelt `fn` (standaard: dit Spaans uitspreken) af na AUTOPLAY_DELAY. */
-export function autoplay(what, delay = AUTOPLAY_DELAY) {
+/** Een nieuwe vraag of kaart: de volgende tik speelt weer meteen af. */
+export function newQuestion() {
   cancelAutoplay();
-  const fn = typeof what === 'function' ? what : () => speak(what);
+  played = false;
+}
+
+const asFn = what => (typeof what === 'function' ? what : () => speak(what));
+function later(fn, delay) {
+  cancelAutoplay();
   autoplayTimer = setTimeout(() => { autoplayTimer = null; fn(); }, delay);
+}
+
+/** Speelt `what` (Spaanse tekst of een functie) af bij het tonen van de vraag. */
+export function autoplay(what, delay = AUTOPLAY_DELAY) {
+  played = true;
+  later(asFn(what), delay);
+}
+
+/** Een tik op een afspeelknop: de eerste keer meteen, daarna na REPLAY_DELAY. */
+export function tap(what) {
+  const fn = asFn(what);
+  if (!played) { played = true; cancelAutoplay(); fn(); return; }
+  stop();
+  later(fn, REPLAY_DELAY);
 }
 
 export function speak(text, { rate = 0.9, slow = false } = {}) {
   cancelAutoplay();
+  played = true;
   if (storage.get().settings.speech === false) return;
   // "el frigo(rífico)" of "sencillo/-a" hardop voorlezen klinkt nergens naar.
   let say = speakable(text);

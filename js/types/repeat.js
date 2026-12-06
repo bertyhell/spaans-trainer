@@ -65,7 +65,7 @@ export default {
       el('span', { class: 'say-es' }, c.pre, c.text, c.post),
       el('span', { class: 'say-ipa', 'aria-label': `uitspraak ${c.ipa}` }, c.ipa)));
 
-    const play = rate => { stopActive(); ctx.speech.cancelAutoplay(); voice.say(text, { rate }).catch(() => {}); };
+    const play = rate => { stopActive(); ctx.speech.tap(() => voice.say(text, { rate }).catch(() => {})); };
     const mine = el('button', {
       class: 'say-btn', type: 'button', hidden: true,
       onclick: () => { stopActive(); if (lastAudio) voice.playRecording(lastAudio); },
