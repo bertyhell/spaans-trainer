@@ -41,6 +41,7 @@ const ASSETS = [
   './js/hintLadder.js',
   './js/intro.js',
   './js/gloss.js',
+  './js/readAloud.js',
   './js/numerals.js',
   './js/recognition.js',
   './js/dutch.js',

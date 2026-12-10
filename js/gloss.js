@@ -129,8 +129,10 @@ if (typeof document !== 'undefined') {
  * Een alinea waarin elk gekend woord aantikbaar is.
  * @param text  Spaanse tekst
  */
-export function glossedParagraph(text) {
-  const p = el('p', {});
+export const glossedParagraph = text => glossInto(el('p', {}), text);
+
+/** Zet de woorden van `text` in `p`, de gekende aantikbaar. @returns p */
+export function glossInto(p, text) {
   for (const part of text.split(/(\s+)/)) {
     if (!part.trim()) { p.append(part); continue; }
     const gloss = glossFor(part);

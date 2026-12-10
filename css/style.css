@@ -293,6 +293,33 @@ button, button * { user-select: none; -webkit-user-select: none; -webkit-touch-c
 .reading-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 700; cursor: pointer; }
 .reading-text { max-height: 38vh; overflow-y: auto; margin-top: 8px; line-height: 1.55; }
 .reading-text p { margin: 0 0 .7em; }
+
+/* Voorlezen, zin per zin (js/readAloud.js). */
+.say-part { border-radius: 4px; transition: background-color .2s; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.say-part.is-playing {
+  background: var(--hint-bg); box-shadow: 0 0 0 2px var(--hint-bg);
+  background: color-mix(in srgb, var(--brand) 38%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 38%, transparent);
+}
+.say-part.is-generating {
+  text-decoration: underline wavy var(--brand); text-decoration-thickness: 1.5px; text-underline-offset: 4px;
+  animation: say-making 1.2s ease-in-out infinite;
+}
+@keyframes say-making { 50% { text-decoration-color: transparent; } }
+.read-aloud { position: relative; display: inline-grid; place-items: center; }
+.read-aloud[data-state="playing"] { background: var(--brand); }
+.read-aloud[data-state="waiting"] .read-aloud-icon { opacity: .35; }
+.read-aloud[data-state="waiting"]::after {
+  content: ''; position: absolute; inset: 3px; border-radius: 50%;
+  border: 3px solid var(--line); border-top-color: var(--brand-ink);
+  animation: say-spin .8s linear infinite;
+}
+@media (prefers-color-scheme: dark) { .read-aloud[data-state="waiting"]::after { border-top-color: var(--brand); } }
+@keyframes say-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .say-part.is-generating { animation: none; }
+  .read-aloud[data-state="waiting"]::after { animation-duration: 2.4s; }
+}
 .dialogue-line { margin: 0; line-height: 1.6; }
 .dialogue-line + .dialogue-line { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
 .dialogue-who { font-weight: 700; color: var(--ink-soft); }

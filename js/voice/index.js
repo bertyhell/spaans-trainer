@@ -135,9 +135,13 @@ function play(samples, sampleRate) {
   });
 }
 
-/* De laatste uitspraken bewaren: "nog eens" mag niet opnieuw moeten rekenen. */
+/** Een clip van synth() afspelen; lost op wanneer hij gedaan is (of gestopt). */
+export const playClip = clip => play(clip.audio, clip.sampleRate);
+
+/* De laatste uitspraken bewaren: "nog eens" mag niet opnieuw moeten rekenen.
+ * Ruim genoeg voor alle zinnen van een leestekst (js/readAloud.js). */
 const spoken = new Map();
-const SPOKEN_MAX = 24;
+const SPOKEN_MAX = 40;
 
 /**
  * Zegt een Spaanse tekst met de stem van het toestel.
