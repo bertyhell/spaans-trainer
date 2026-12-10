@@ -79,7 +79,10 @@ function browserSpeak(text, rate) {
   u.voice = voice;
   u.lang = voice.lang;
   u.rate = rate;
-  synth.speak(u);
+  return new Promise(resolve => {
+    u.onend = u.onerror = () => resolve();
+    synth.speak(u);
+  });
 }
 
 /** Trage versie: elk woord los, met een korte pauze ertussen (een komma
@@ -130,19 +133,33 @@ export function tap(what) {
   later(fn, REPLAY_DELAY);
 }
 
+/* Wat nu klinkt: lost op als het gedaan (of gestopt) is. */
+let playing = null;
+
+/** Wacht tot de stem zwijgt (hoogstens `max` ms). */
+export function whenQuiet(max = 8000) {
+  if (!playing) return Promise.resolve();
+  return Promise.race([playing, new Promise(r => setTimeout(r, max))]);
+}
+
+function track(p) {
+  const mine = Promise.resolve(p).catch(() => {}).finally(() => { if (playing === mine) playing = null; });
+  playing = mine;
+  return mine;
+}
+
 export function speak(text, { rate = 0.9, slow = false } = {}) {
   cancelAutoplay();
   played = true;
-  if (storage.get().settings.speech === false) return;
+  if (storage.get().settings.speech === false) return Promise.resolve();
   // "el frigo(rífico)" of "sencillo/-a" hardop voorlezen klinkt nergens naar.
   let say = speakable(text);
   if (slow) { say = slowText(say); rate = Math.min(rate, SLOW_RATE); }
   if (usesNeural()) {
     synth?.cancel();
-    neural.say(say, { rate }).catch(() => browserSpeak(say, rate));
-    return;
+    return track(neural.say(say, { rate }).catch(() => browserSpeak(say, rate)));
   }
-  browserSpeak(say, rate);
+  return track(browserSpeak(say, rate));
 }
 
 export function stop() {

@@ -1641,7 +1641,18 @@ function wire() {
   };
   $('#theme-tree').addEventListener('change', rememberRow);
   $('#theme-tree').addEventListener('click', e => { if (e.target.closest('.row-go')) rememberRow(e); });
-  $('#btn-check').addEventListener('click', () => (answered ? (session.next(), nextQuestion()) : doCheck()));
+  // Na het nakijken: wat er nog voorgelezen wordt eerst laten uitspreken,
+  // terwijl de oefening nog in beeld staat; pas dan naar de volgende.
+  let advancing = false;
+  $('#btn-check').addEventListener('click', async () => {
+    if (!answered) return doCheck();
+    if (advancing) return;
+    advancing = true;
+    // Kennismakingskaarten (geen feedback) gaan meteen verder.
+    try { if (!$('#feedback').hidden) await speech.whenQuiet(); } finally { advancing = false; }
+    session.next();
+    nextQuestion();
+  });
 
   $('#btn-quit').addEventListener('click', async () => {
     speech.stop();
