@@ -2,11 +2,11 @@
  *
  * Elke zin is een eigen <span>, zodat je ziet waar de stem is: de zin die
  * speelt licht op, de zin die de stem van het toestel nog aan het maken is,
- * krijgt een golvende onderlijn. Naast de grote knop (🔊, dan pauze/verder,
+ * krijgt een golvende onderlijn. Naast de grote knop (afspelen, dan pauze/verder,
  * die draait als je op een zin moet wachten) staan "van het begin" en
  * "vorige zin". */
 
-import { el } from './dom.js';
+import { el, PLAY_SVG } from './dom.js';
 import { glossInto } from './gloss.js';
 
 /* Afkortingen met een punt die geen zin afsluiten. */
@@ -53,7 +53,7 @@ export function readAloud(text, speech) {
 
   const restart = control('read-restart', 'Van het begin', ICONS.restart, () => player.play(0));
   const back = control('read-back', 'Vorige zin', ICONS.back, () => player.play(Math.max(0, player.state.current - 1)));
-  const main = control('read-aloud', 'Lees de tekst voor', ICONS.speaker, () => {
+  const main = control('read-aloud', 'Lees de tekst voor', ICONS.play, () => {
     const st = player.state;
     if (st.done) player.play(0);
     else if (st.paused) player.resume();
@@ -70,7 +70,7 @@ export function readAloud(text, speech) {
     const state = done ? 'idle' : paused ? 'paused' : waiting ? 'waiting' : 'playing';
     main.dataset.state = state;
     main.setAttribute('aria-busy', String(state === 'waiting'));
-    const [label, icon] = state === 'idle' ? ['Lees de tekst voor', ICONS.speaker]
+    const [label, icon] = state === 'idle' ? ['Lees de tekst voor', ICONS.play]
       : state === 'paused' ? ['Verder voorlezen', ICONS.play]
       : ['Pauzeer', ICONS.pause];
     main.setAttribute('aria-label', label);
@@ -87,8 +87,7 @@ export function readAloud(text, speech) {
 
 const svg = path => `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">${path}</svg>`;
 const ICONS = {
-  speaker: '🔊',
-  play: svg('<path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/>'),
+  play: PLAY_SVG,
   pause: svg('<rect x="6" y="5" width="4.5" height="14" rx="1.2"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.2"/>'),
   back: svg('<rect x="5" y="5" width="2.6" height="14" rx="1"/><path d="M19 6.2v11.6a1 1 0 0 1-1.55.83L9.8 13.2a1.4 1.4 0 0 1 0-2.4l7.65-5.43A1 1 0 0 1 19 6.2z"/>'),
   restart: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 4.5v4.2h4.2"/></svg>',

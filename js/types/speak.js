@@ -9,7 +9,7 @@
  * praten, dan krijg je dezelfde vraag in een andere vorm, en een kwartier geen
  * spreekoefeningen (js/listenPause.js). */
 
-import { el } from '../dom.js';
+import { el, playIcon } from '../dom.js';
 import { checkAnswer, normalize, stripAccents, levenshtein, collapseRepeats } from '../check.js';
 import { numberWords } from '../numerals.js';
 import * as recognition from '../recognition.js';
@@ -130,7 +130,7 @@ export const speakSentence = {
       el('p', { class: 'q-instruction' }, 'Luister en zeg de zin na'),
       el('div', { class: 'q-prompt q-prompt--sentence' },
         el('span', { lang: 'es' }, atom.es),
-        el('button', { class: 'speaker', type: 'button', 'aria-label': 'Speel af', onclick: () => ctx.speech.tap(atom.es) }, '🔊')),
+        el('button', { class: 'speaker', type: 'button', 'aria-label': 'Speel af', onclick: () => ctx.speech.tap(atom.es) }, playIcon())),
     );
     if (atom.nl) root.append(el('p', { class: 'q-hint' }, atom.nl));
     ctx.speech.autoplay(atom.es);

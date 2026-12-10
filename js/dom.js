@@ -46,7 +46,19 @@ export const FLAGS = {
   nl: '<svg viewBox="0 0 3 2" aria-hidden="true"><rect width="1" height="2" fill="#000"/><rect x="1" width="1" height="2" fill="#FDDA24"/><rect x="2" width="1" height="2" fill="#EF3340"/></svg>',
 };
 
-/** Een luidsprekerknop die de Spaanse tekst uitspreekt. */
+/* Het afspeelicoon: een driehoek, geen 🔊-emoji, want die ziet er op een donker
+ * en een licht thema anders uit. Neemt de tekstkleur van de knop over.
+ * Een driehoek oogt pas gecentreerd als hij iets rechts van het midden staat
+ * (zijn zwaartepunt ligt links): het kader 6,8–19,2 zit 1 eenheid rechts van 12. */
+export const PLAY_SVG = '<svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7.8 5.6 18.2 12 7.8 18.4Z"/></svg>';
+
+export function playIcon() {
+  const t = document.createElement('template');
+  t.innerHTML = PLAY_SVG;
+  return t.content.firstChild;
+}
+
+/** Een afspeelknop die de Spaanse tekst uitspreekt. */
 export function speakerButton(text, speech) {
   if (!speech.available()) return null;
   return el('button', {
@@ -54,7 +66,7 @@ export function speakerButton(text, speech) {
     type: 'button',
     'aria-label': `Spreek uit: ${text}`,
     onclick: e => { e.preventDefault(); speech.tap(text); },
-  }, '🔊');
+  }, playIcon());
 }
 
 /** Markeert welke knop in een lijst gekozen is — ook voor een schermlezer. */

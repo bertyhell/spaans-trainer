@@ -10,7 +10,7 @@
  *
  * Zie js/numerals.js voor het rekenwerk. */
 
-import { el, shuffle, optionList, accentBar } from '../dom.js';
+import { el, shuffle, optionList, accentBar, playIcon } from '../dom.js';
 import { cantListen } from '../listenUi.js';
 import { checkAnswer } from '../check.js';
 import { generate, isDigits, confusables, DIGIT_PLACEHOLDER } from '../numerals.js';
@@ -131,7 +131,7 @@ export const numeralListen = {
     root.append(
       el('p', { class: 'q-instruction' }, 'Wat hoor je? Schrijf het in cijfers.'),
       el('div', { class: 'q-prompt q-prompt--audio' },
-        el('button', { class: 'play-big', type: 'button', 'aria-label': 'Speel opnieuw af', onclick: () => ctx.speech.tap(() => play(0.9)) }, '🔊'),
+        el('button', { class: 'play-big', type: 'button', 'aria-label': 'Speel opnieuw af', onclick: () => ctx.speech.tap(() => play(0.9)) }, playIcon()),
         el('button', { class: 'play-slow', type: 'button', 'aria-label': 'Speel traag af', onclick: () => ctx.speech.tap(() => play(0.6)) }, '🐢')),
     );
     const input = textInput(ctx, {

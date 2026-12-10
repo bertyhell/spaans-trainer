@@ -1,7 +1,7 @@
 /* Leesbegrip: een tekst uit het boek met een vraag erover. De tekst staat
  * bij elke vraag opnieuw, want je krijgt de vragen niet na elkaar.
  * Elk gekend woord in de tekst is aantikbaar voor zijn betekenis (js/gloss.js),
- * en de 🔊 leest de tekst zin per zin voor. */
+ * en de afspeelknop leest de tekst zin per zin voor. */
 
 import { el, optionList, shuffleOptions } from '../dom.js';
 import { getText } from '../data.js';

@@ -6,7 +6,7 @@
  * afleiders uit hetzelfde gesprek passen vaak ook: dan toetste die vorm of je
  * de dialoog onthouden had, niet je Spaans. */
 
-import { el, shuffle, sample, optionList } from '../dom.js';
+import { el, shuffle, sample, optionList, playIcon } from '../dom.js';
 import { dialogueLines, getText } from '../data.js';
 
 /** Een regel met de spreker ervoor, zoals in het boek. */
@@ -47,7 +47,7 @@ export const dialogueMeaning = {
       const play = el('button', {
         class: 'play-big', type: 'button', 'aria-label': 'Speel opnieuw af',
         onclick: () => ctx.speech.tap(atom.es),
-      }, '🔊');
+      }, playIcon());
       ctx.speech.autoplay(atom.es);
       root.append(el('div', { class: 'q-prompt q-prompt--audio' }, play));
     } else {

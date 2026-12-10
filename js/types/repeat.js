@@ -9,7 +9,7 @@
  * Alleen in de spreekmodus (env.speakMode), met items in de richting 'say':
  * nazeggen heeft een eigen doos, los van het woord kennen. */
 
-import { el } from '../dom.js';
+import { el, playIcon } from '../dom.js';
 import { ipaWords } from '../phonetic.js';
 import { sayText } from '../speakScore.js';
 import * as voice from '../voice/index.js';
@@ -78,7 +78,7 @@ export default {
         el('div', { class: 'say-line', lang: 'es' }, ...chipNodes),
         nl ? el('p', { class: 'say-nl', lang: 'nl' }, nl) : null,
         el('div', { class: 'say-play' },
-          el('button', { class: 'say-btn', type: 'button', onclick: () => play(0.9) }, '🔊 Luister'),
+          el('button', { class: 'say-btn', type: 'button', onclick: () => play(0.9) }, playIcon(), ' Luister'),
           el('button', { class: 'say-btn', type: 'button', onclick: () => play(SLOW) }, '🐢 Traag'),
           mine)),
     );

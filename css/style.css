@@ -293,6 +293,7 @@ button, button * { user-select: none; -webkit-user-select: none; -webkit-touch-c
 .reading-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 700; cursor: pointer; }
 .reading-text { max-height: 38vh; overflow-y: auto; margin-top: 8px; line-height: 1.55; }
 .reading-text p { margin: 0 0 .7em; }
+.reading + .q-hint { margin-top: 10px; }
 
 /* Voorlezen, zin per zin (js/readAloud.js). */
 .say-part { border-radius: 4px; transition: background-color .2s; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
@@ -343,6 +344,17 @@ button, button * { user-select: none; -webkit-user-select: none; -webkit-touch-c
   width: 44px; height: 44px; font-size: 1.1rem; cursor: pointer; flex: none;
 }
 .play-big { width: 88px; height: 88px; font-size: 2.2rem; background: var(--brand); }
+/* Alleen een icoon: precies in het midden. De driehoek zelf staat al optisch
+   gecentreerd in zijn kader (PLAY_SVG in js/dom.js). */
+.speaker, .play-big { display: inline-grid; place-items: center; padding: 0; color: var(--ink); }
+.play-big { color: var(--brand-ink); }
+.icon-play {
+  width: 1.15em; height: 1.15em; flex: none;
+  fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linejoin: round;
+}
+.play-big .icon-play { width: 1em; height: 1em; }
+/* In een knop met tekst ("Luister", "casa"): op de tekstlijn. */
+.say-btn .icon-play, .pair-play .icon-play { display: inline-block; width: 1em; height: 1em; vertical-align: -.15em; }
 .play-big:active { transform: scale(.95); }
 .play-slow { border: 0; background: var(--surface-2); border-radius: 50%; width: 52px; height: 52px; font-size: 1.4rem; cursor: pointer; }
 
