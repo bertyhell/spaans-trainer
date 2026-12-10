@@ -86,7 +86,7 @@ export function readAloud(text, speech) {
 }
 
 const svg = path => `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">${path}</svg>`;
-const ICONS = {
+export const ICONS = {
   play: PLAY_SVG,
   pause: svg('<rect x="6" y="5" width="4.5" height="14" rx="1.2"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.2"/>'),
   back: svg('<rect x="5" y="5" width="2.6" height="14" rx="1"/><path d="M19 6.2v11.6a1 1 0 0 1-1.55.83L9.8 13.2a1.4 1.4 0 0 1 0-2.4l7.65-5.43A1 1 0 0 1 19 6.2z"/>'),

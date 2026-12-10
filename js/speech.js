@@ -207,10 +207,12 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
  * @param onChange  bij elke verandering, met {current, generating, waiting, paused, done}:
  *                  de zin waar hij is en de zin die gemaakt wordt (-1: geen),
  *                  of hij op die zin wacht, of hij gepauzeerd is, en of hij stilstaat
+ * @param onEnd     als de laatste zin uitgesproken is (niet na stop of een fout):
+ *                  een boek gaat dan verder met het volgende hoofdstuk
  * @returns {{play(from?), pause(), resume(), stop(), state}}
  *   play(i) begint (opnieuw) bij zin i, ook midden in het voorlezen
  */
-export function reader(parts, { rate = 0.9, onChange = () => {} } = {}) {
+export function reader(parts, { rate = 0.9, onChange = () => {}, onEnd = () => {} } = {}) {
   const say = parts.map(p => speakable(p));
   const state = { current: -1, generating: -1, waiting: false, paused: false, done: true };
   const set = patch => { Object.assign(state, patch); onChange({ ...state }); };
@@ -256,6 +258,7 @@ export function reader(parts, { rate = 0.9, onChange = () => {} } = {}) {
   }
 
   async function loop(id, from) {
+    let complete = true;
     for (let i = from; i < say.length; i++) {
       set({ current: i, waiting: false });
       await unpaused();
@@ -267,7 +270,7 @@ export function reader(parts, { rate = 0.9, onChange = () => {} } = {}) {
         try { clip = await clipFor(i); } catch { browser = Boolean(voice); }
         if (!live(id)) return;
         set({ waiting: false });
-        if (!clip && !browser) break;   // geen enkele stem meer
+        if (!clip && !browser) { complete = false; break; }   // geen enkele stem meer
         if (clip) {
           await unpaused();
           if (!live(id)) return;
@@ -285,7 +288,11 @@ export function reader(parts, { rate = 0.9, onChange = () => {} } = {}) {
       if (i + 1 < say.length) await sleep(PART_GAP);
       if (!live(id)) return;
     }
-    if (live(id)) { reel = null; set({ current: -1, waiting: false, paused: false, done: true }); }
+    if (live(id)) {
+      reel = null;
+      set({ current: -1, waiting: false, paused: false, done: true });
+      if (complete) onEnd();
+    }
   }
 
   function play(from = 0) {

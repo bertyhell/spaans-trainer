@@ -14,39 +14,85 @@
 <meta name="apple-mobile-web-app-title" content="¡Vamos!">
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body class="on-tab">
 
-<!-- ======================= STARTSCHERM ======================= -->
-<section id="screen-start" class="screen is-active">
-  <header class="topbar">
-    <h1 class="brand"><svg class="brand-mark" viewBox="0 0 512 512" aria-hidden="true">
-      <defs><linearGradient id="brand-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd166"/><stop offset="1" stop-color="#f4a03a"/></linearGradient></defs>
-      <rect width="512" height="512" rx="112" fill="url(#brand-sun)"/>
-      <path d="M256 84C354 84 432 146 432 236S354 388 256 388C236 388 216 386 198 381L118 426L138 354C102 326 80 284 80 236C80 146 158 84 256 84Z" fill="#fffaf2"/>
-      <g fill="#2a2118" transform="rotate(-8 256 236)"><circle cx="214" cy="168" r="26" fill="#e2553a"/><path d="M206 220A8 8 0 0 1 222 220L240 306A26 26 0 0 1 188 306Z"/><path d="M272 168A26 26 0 0 1 324 168L306 254A8 8 0 0 1 290 254Z"/><circle cx="298" cy="306" r="26" fill="#e2553a"/></g>
-    </svg>¡Vamos!</h1>
-    <div class="stats">
-      <span class="stat" id="stat-streak" title="Dagen op rij"><span aria-hidden="true">🔥</span> <b>0</b><span class="sr-only"> dagen op rij</span></span>
-      <span class="stat" id="stat-done" title="Oefeningen gedaan"><span aria-hidden="true">✅</span> <b>0</b><span class="sr-only"> oefeningen gedaan</span></span>
-      <button class="icon-btn" id="btn-settings" aria-label="Instellingen">⚙️</button>
-    </div>
-  </header>
+<!-- ======================= TABBLADEN: LESSEN, OEFENEN, BOEKEN =======================
+     De kop en de tabbalk horen bij de drie tabbladen samen; op de andere
+     schermen (les, resultaat, lezer ...) zijn ze weg (body.on-tab). -->
+<header class="topbar home-header" id="home-header">
+  <h1 class="brand"><svg class="brand-mark" viewBox="0 0 512 512" aria-hidden="true">
+    <defs><linearGradient id="brand-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd166"/><stop offset="1" stop-color="#f4a03a"/></linearGradient></defs>
+    <rect width="512" height="512" rx="112" fill="url(#brand-sun)"/>
+    <path d="M256 84C354 84 432 146 432 236S354 388 256 388C236 388 216 386 198 381L118 426L138 354C102 326 80 284 80 236C80 146 158 84 256 84Z" fill="#fffaf2"/>
+    <g fill="#2a2118" transform="rotate(-8 256 236)"><circle cx="214" cy="168" r="26" fill="#e2553a"/><path d="M206 220A8 8 0 0 1 222 220L240 306A26 26 0 0 1 188 306Z"/><path d="M272 168A26 26 0 0 1 324 168L306 254A8 8 0 0 1 290 254Z"/><circle cx="298" cy="306" r="26" fill="#e2553a"/></g>
+  </svg>¡Vamos!</h1>
+  <div class="stats">
+    <span class="stat" id="stat-streak" title="Dagen op rij"><span aria-hidden="true">🔥</span> <b>0</b><span class="sr-only"> dagen op rij</span></span>
+    <span class="stat" id="stat-done" title="Oefeningen gedaan"><span aria-hidden="true">✅</span> <b>0</b><span class="sr-only"> oefeningen gedaan</span></span>
+    <button class="icon-btn" id="btn-settings" aria-label="Instellingen">⚙️</button>
+  </div>
+</header>
 
+<!-- Lessen: de onderdelen aanvinken en ¡Vamos! -->
+<section id="screen-start" class="screen tab-screen is-active" aria-label="Lessen">
   <main class="content">
     <p class="lede">Kies wat je wil oefenen.</p>
-    <div id="kind-filter" class="tree"></div>
-    <button class="btn btn--ghost mistakes-chip" id="btn-start-mistakes" hidden></button>
-    <button class="btn btn--ghost mistakes-chip" id="btn-start-review" hidden>🔀 Herhaal alles door elkaar</button>
     <div id="theme-tree" class="tree"></div>
   </main>
+  <div class="fab-bar">
+    <p class="selection-summary" id="selection-summary" aria-live="polite">Niets geselecteerd</p>
+    <button class="fab" id="btn-start" disabled>¡Vamos!</button>
+  </div>
+</section>
 
-  <footer class="actionbar">
-    <p class="selection-summary" id="selection-summary">Niets geselecteerd</p>
-    <div class="action-row">
-      <button class="btn btn--ghost" id="btn-match" disabled>Woorden koppelen</button>
-      <button class="btn btn--ghost" id="btn-flash" disabled>Flashcards</button>
-      <button class="btn btn--primary" id="btn-start" disabled>¡Vamos!</button>
-    </div>
+<!-- Oefenen: fouten, herhaling en één soort oefening -->
+<section id="screen-practice" class="screen tab-screen" aria-label="Oefenen">
+  <main class="content" id="practice-root"></main>
+</section>
+
+<!-- Boeken: de boekenplank -->
+<section id="screen-books" class="screen tab-screen" aria-label="Boeken">
+  <main class="content">
+    <p class="lede">Lees mee terwijl het boek voorgelezen wordt. Tik op een woord voor de betekenis.</p>
+    <ul class="book-list" id="book-list"></ul>
+    <p class="books-credit">Alle boeken komen uit <a href="https://www.gutenberg.org" target="_blank" rel="noopener">Project Gutenberg</a> en zijn vrij van auteursrecht.</p>
+  </main>
+</section>
+
+<nav class="tabbar" id="tabbar" aria-label="Hoofdmenu">
+  <button class="tab" type="button" data-screen="screen-start" aria-current="page">
+    <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5l1.6 1.6L8.5 5"/><path d="M4 12.5l1.6 1.6 2.9-3.1"/><path d="M4 18.5l1.6 1.6 2.9-3.1"/><path d="M11.5 7h8.5M11.5 13h8.5M11.5 19h8.5"/></svg>
+    <span>Lessen</span>
+  </button>
+  <button class="tab" type="button" data-screen="screen-practice">
+    <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".9" fill="currentColor"/></svg>
+    <span>Oefenen</span>
+  </button>
+  <button class="tab" type="button" data-screen="screen-books">
+    <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/></svg>
+    <span>Boeken</span>
+  </button>
+</nav>
+
+<!-- ======================= LEZER ======================= -->
+<section id="screen-reader" class="screen">
+  <header class="topbar topbar--lesson">
+    <button class="icon-btn" id="btn-reader-close" aria-label="Boek sluiten">✕</button>
+    <button class="reader-where" id="btn-reader-chapters" type="button" aria-haspopup="dialog">
+      <span class="reader-book" id="reader-book"></span>
+      <span class="reader-chapter" id="reader-chapter"></span>
+    </button>
+    <span class="stat" id="reader-count"></span>
+  </header>
+
+  <main class="content content--reader">
+    <div class="reader-text" id="reader-text" lang="es"></div>
+    <div class="reader-nav" id="reader-nav"></div>
+  </main>
+
+  <footer class="actionbar reader-bar" id="reader-bar">
+    <p class="reader-note" id="reader-note" hidden></p>
+    <div class="reader-controls" id="reader-controls"></div>
   </footer>
 </section>
 
@@ -272,6 +318,14 @@
   </footer>
 </section>
 
+<dialog class="dialog chapter-dialog" id="chapter-dialog" aria-labelledby="chapter-dialog-title">
+  <h2 class="dialog-title" id="chapter-dialog-title">Hoofdstukken</h2>
+  <ol class="chapter-list" id="chapter-list"></ol>
+  <form method="dialog" class="action-row">
+    <button class="btn btn--ghost" value="cancel">Sluiten</button>
+  </form>
+</dialog>
+
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <dialog class="dialog" id="voice-dialog" aria-labelledby="voice-dialog-title">
@@ -297,6 +351,7 @@
 
 <script src="data/course.js"></script>
 <script src="data/sources.js"></script>
+<script src="data/books.js"></script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

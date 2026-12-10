@@ -6,7 +6,7 @@ import * as storage from './storage.js';
 import * as scheduler from './scheduler.js';
 import * as speech from './speech.js';
 import * as audio from './audio.js';
-import { el, clear, speakerButton, FLAGS, matchGridKeys } from './dom.js';
+import { el, clear, speakerButton, FLAGS, matchGridKeys, PLAY_SVG } from './dom.js';
 import { Session, itemsForThemes, itemsForMistakes, itemsForReview, REVIEW_MIN } from './session.js';
 import { supportedFor, LISTEN_TYPES, KINDS, typesForKinds } from './types/index.js';
 import { MatchRound } from './matchRound.js';
@@ -20,6 +20,8 @@ import { pauseSpeaking, SPEAK_PAUSE_MINUTES } from './listenPause.js';
 import { hideGloss } from './gloss.js';
 import * as voice from './voice/index.js';
 import { sayText, stopListening } from './types/repeat.js';
+import * as books from './books.js';
+import * as bookReader from './bookReader.js';
 
 const $ = sel => document.querySelector(sel);
 const env = { speech };
@@ -38,22 +40,51 @@ let lastMode = 'lesson';   // bepaalt wat 'Nog een les' opnieuw start
 let lastLesson = null;     // { themes, mistakes, review, speak, listen, kinds } van de laatste les
 let lastRound = [];        // de onderdelen van de laatste koppel- of kaartenronde
 let lastRowId = null;      // vakje van het laatst aangeraakte onderdeel op het startscherm
+let homeTab = 'screen-start';   // het tabblad waar een les, ronde of het boek naar terugkeert
+const tabScroll = {};           // scrollpositie per tabblad
 
 /* ------------------------------------------------------------------ */
 /* Schermen                                                            */
 /* ------------------------------------------------------------------ */
 
+/* De drie tabbladen onderaan. Ze staan alle drie op het hoogste niveau:
+ * wisselen voegt niets toe aan de geschiedenis. */
+const TABS = ['screen-start', 'screen-practice', 'screen-books'];
+const isTab = id => TABS.includes(id);
+
 function show(id) {
+  const from = document.querySelector('.screen.is-active')?.id;
+  if (isTab(from)) tabScroll[from] = window.scrollY;
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('is-active', s.id === id));
-  // Terug op het startscherm: naar het onderdeel waar je gebleven was.
-  const row = id === 'screen-start' && lastRowId && document.getElementById(lastRowId);
+  const tab = isTab(id);
+  document.body.classList.toggle('on-tab', tab);
+  if (tab) {
+    homeTab = id;
+    for (const b of document.querySelectorAll('.tab')) {
+      if (b.dataset.screen === id) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    }
+  }
+  // Terug van een les op Lessen: naar het onderdeel waar je gebleven was.
+  // Anders waar je op dat tabblad was.
+  const row = id === 'screen-start' && !isTab(from) && lastRowId && document.getElementById(lastRowId);
   if (row) row.closest('.row').scrollIntoView({ block: 'center' });
-  else window.scrollTo(0, 0);
-  // Eén history-item buiten het startscherm, zodat 'terug' eerst naar het
-  // startscherm gaat in plaats van de app/browser te sluiten.
+  else window.scrollTo(0, tab ? tabScroll[id] ?? 0 : 0);
+  // Eén history-item buiten de tabbladen, zodat 'terug' eerst naar het
+  // tabblad gaat in plaats van de app/browser te sluiten.
   const inApp = history.state?.inApp;
-  if (id !== 'screen-start' && !inApp) history.pushState({ inApp: true }, '');
-  else if (id === 'screen-start' && inApp) history.back();
+  if (!tab && !inApp) history.pushState({ inApp: true }, '');
+  else if (tab && inApp) history.back();
+}
+
+/** Terug naar het tabblad waar je vandaan kwam. */
+const showHome = () => show(homeTab);
+
+/** Een ander tabblad: eerst bijwerken, dan tonen. */
+function openTab(id) {
+  if (id === 'screen-practice') renderPractice();
+  if (id === 'screen-books') renderBooks();
+  show(id);
 }
 
 // Terugknop: gedraag je als de sluitknop van het actieve scherm.
@@ -65,15 +96,17 @@ const BACK_BUTTONS = {
   'screen-settings': '#btn-settings-close',
   'screen-reports': '#btn-reports-close',
   'screen-mistakes': '#btn-mistakes-close',
+  'screen-reader': '#btn-reader-close',
 };
 // Zelf scrollen: de browser zou bij history.back() de oude positie terugzetten.
 history.scrollRestoration = 'manual';
 window.addEventListener('popstate', () => {
   const active = document.querySelector('.screen.is-active')?.id;
-  if (!active || active === 'screen-start') return;
+  if (!active || isTab(active)) return;
   $(BACK_BUTTONS[active])?.click();
-  // Nog niet op het startscherm (bv. terug naar instellingen): item herstellen.
-  if (!$('#screen-start').classList.contains('is-active')) history.pushState({ inApp: true }, '');
+  // Nog niet op een tabblad (bv. terug naar instellingen): item herstellen.
+  const now = document.querySelector('.screen.is-active')?.id;
+  if (!isTab(now)) history.pushState({ inApp: true }, '');
 });
 
 function toast(msg, ms = 2200, action = null) {
@@ -140,32 +173,35 @@ const lessonSize = () => Number(storage.get().settings.lessonSize) || 12;
 /* Vanaf zoveel recente fouten krijg je een snelknop om ze te oefenen. */
 const MISTAKE_CHIP_MIN = 3;
 
-/** De thema's waaruit de foutenknop op het startscherm put: de aangevinkte, of alles. */
+/** De thema's waaruit "fouten uit je selectie" put: de aangevinkte, of alles. */
 const mistakeScope = () => selected.size ? [...selected] : null;
 
-/** De foutenknoppen tellen enkel fouten uit de aangevinkte onderdelen. */
-function refreshMistakesChips() {
-  const only = mistakeScope() && new Set(mistakeScope());
-  const n = storage.getMistakes().filter(m => {
+/** Hoeveel recente fouten er zijn, in deze thema's (null: alle). */
+function mistakeCount(themeIds = null) {
+  const only = themeIds && new Set(themeIds);
+  return storage.getMistakes().filter(m => {
     const atom = data.getAtom(m.atomId);
     return atom && (!only || only.has(atom.theme));
   }).length;
-  for (const btn of [$('#btn-start-mistakes'), $('#btn-result-mistakes')]) {
-    btn.hidden = n < MISTAKE_CHIP_MIN;
-    btn.textContent = `🔁 ${n} ${n === 1 ? 'fout' : 'fouten'} oefenen`;
-  }
+}
+
+/** De foutenknop op het resultaatscherm telt enkel fouten uit de aangevinkte onderdelen. */
+function refreshMistakesChips() {
+  const n = mistakeCount(mistakeScope());
+  const btn = $('#btn-result-mistakes');
+  btn.hidden = n < MISTAKE_CHIP_MIN;
+  btn.textContent = `🔁 ${n} ${n === 1 ? 'fout' : 'fouten'} oefenen`;
 }
 
 function refreshStats() {
   $('#stat-streak').querySelector('b').textContent = storage.currentStreak();
   $('#stat-done').querySelector('b').textContent = storage.get().exercisesDone;
   refreshMistakesChips();
-  // Een ruwe telling volstaat om te beslissen of de knop zinvol is.
-  $('#btn-start-review').hidden = Object.keys(storage.get().progress).length < REVIEW_MIN;
+  if ($('#screen-practice').classList.contains('is-active')) renderPractice();
 }
 
 /* ------------------------------------------------------------------ */
-/* Startscherm: welke soorten oefeningen                               */
+/* Oefenen: welke soorten oefeningen ¡Vamos! gebruikt                */
 /* ------------------------------------------------------------------ */
 
 /** De aangevinkte soorten (KINDS). De eerste keer staat alles aan behalve
@@ -179,7 +215,7 @@ function enabledKinds() {
 function setKinds(ids) {
   storage.get().settings.kinds = KINDS.map(k => k.id).filter(id => ids.includes(id));
   storage.save();
-  renderKinds();
+  renderPractice();
   refreshSelection();
 }
 
@@ -193,57 +229,128 @@ function soleKind() {
  * met de stem op je toestel (de spreekmodus). Zonder beide: uitgegrijsd. */
 const canSpeak = () => recognition.supported() || voice.supported();
 
-let kindsOpen = false;
+/* ------------------------------------------------------------------ */
+/* Tabblad Oefenen                                                     */
+/* ------------------------------------------------------------------ */
 
-function renderKinds() {
-  const root = $('#kind-filter');
-  const on = enabledKinds();
-  const summary = on.length === KINDS.length ? 'Alles aan'
-    : on.length === 0 ? 'Niets aangevinkt'
-    : on.length <= 2 ? KINDS.filter(k => on.includes(k.id)).map(k => k.label).join(', ')
-    : `${on.length} van de ${KINDS.length} aan`;
-
-  const rows = el('div', { class: 'unit-themes', hidden: !kindsOpen }, KINDS.map(kind => {
-    const disabled = kind.id === 'speak' && !canSpeak();
-    const box = el('input', {
-      type: 'checkbox', class: 'row-check', id: `kind-${kind.id}`, disabled,
-      onchange: e => setKinds(e.target.checked ? [...on, kind.id] : on.filter(id => id !== kind.id)),
-    });
-    box.checked = on.includes(kind.id);
-    return el('div', { class: `row row--theme${disabled ? ' is-disabled' : ''}` },
-      box,
-      el('label', { class: 'row-label', for: `kind-${kind.id}` },
-        el('span', { class: 'row-emoji' }, kind.emoji),
-        el('span', { class: 'row-text' },
-          el('span', { class: 'row-title' }, kind.label),
-          el('span', { class: 'row-meta' }, disabled ? 'kan niet in deze browser' : kind.meta))),
-      el('button', {
-        class: 'row-go', type: 'button', disabled, 'aria-label': `Oefen enkel ${kind.label.toLowerCase()}`,
-        onclick: () => startKind(kind.id),
-      }, '▶'));
-  }));
-
-  const all = el('input', {
-    type: 'checkbox', class: 'row-check', id: 'kind-all', 'aria-label': 'Alle soorten',
-    onchange: e => setKinds(e.target.checked ? KINDS.map(k => k.id).filter(id => id !== 'speak' || canSpeak()) : []),
-  });
-  all.checked = on.length === KINDS.length;
-  all.indeterminate = on.length > 0 && on.length < KINDS.length;
-
-  const toggle = el('button', {
-    class: 'unit-toggle', type: 'button', 'aria-expanded': String(kindsOpen),
-    onclick: () => { kindsOpen = !kindsOpen; renderKinds(); },
-  },
-    el('span', { class: 'unit-n' }, '🎛️'),
+/** Een grote knop: emoji, titel, uitleg, eventueel een teller, en ▶. */
+function practiceRow({ emoji, title, meta, count = null, disabled = false, onclick }) {
+  return el('button', { class: 'practice-row', type: 'button', disabled, onclick },
+    el('span', { class: 'practice-emoji', 'aria-hidden': 'true' }, emoji),
     el('span', { class: 'row-text' },
-      el('span', { class: 'row-title' }, 'Soorten oefeningen'),
-      el('span', { class: 'row-meta' }, summary)),
-    el('span', { class: `chevron${kindsOpen ? ' is-open' : ''}`, 'aria-hidden': 'true' }, '›'),
-  );
+      el('span', { class: 'row-title' }, title),
+      meta ? el('span', { class: 'row-meta' }, meta) : null),
+    count != null ? el('span', { class: 'practice-count' }, count) : null,
+    el('span', { class: 'practice-go', 'aria-hidden': 'true', html: PLAY_SVG }));
+}
 
-  root.replaceChildren(el('section', { class: 'unit unit--kinds' },
-    el('div', { class: 'row row--unit' }, all, toggle),
-    rows));
+/** Wat er op Lessen aangevinkt staat, in woorden. */
+function selectionText() {
+  const n = selected.size;
+  return n ? `${n} ${n === 1 ? 'onderdeel' : 'onderdelen'} aangevinkt bij Lessen` : 'niets aangevinkt bij Lessen';
+}
+
+function renderPractice() {
+  const root = $('#practice-root');
+  const all = mistakeCount();
+  const scoped = selected.size ? mistakeCount([...selected]) : 0;
+  const seen = Object.keys(storage.get().progress).length;
+  const on = enabledKinds();
+
+  root.replaceChildren(...[
+    el('h2', { class: 'section-head' }, 'Fouten'),
+    el('div', { class: 'practice-list' },
+      practiceRow({
+        emoji: '🔁', title: 'Alle fouten oefenen',
+        meta: all ? 'alles wat je onlangs fout had' : 'geen recente fouten — ¡muy bien!',
+        count: all || null, disabled: !all,
+        onclick: () => startMistakesLesson(),
+      }),
+      practiceRow({
+        emoji: '🎯', title: 'Fouten uit je selectie',
+        meta: !selected.size ? 'vink eerst onderdelen aan bij Lessen'
+          : scoped ? `uit de ${selectionText()}` : `geen fouten in de ${selectionText()}`,
+        count: scoped || null, disabled: !scoped,
+        onclick: () => startMistakesLesson({ scoped: true }),
+      })),
+    all ? el('button', { class: 'link-btn practice-link', type: 'button', onclick: () => openRecentMistakes('screen-practice') },
+      'Bekijk je fouten') : null,
+
+    el('h2', { class: 'section-head' }, 'Herhalen'),
+    el('div', { class: 'practice-list' },
+      practiceRow({
+        emoji: '🔀', title: 'Alles door elkaar',
+        meta: seen >= REVIEW_MIN ? 'uit alles wat je al eens oefende, over de onderdelen heen'
+          : 'oefen eerst nog wat lessen',
+        disabled: seen < REVIEW_MIN,
+        onclick: startReviewLesson,
+      })),
+
+    el('h2', { class: 'section-head' }, 'Eén soort oefening'),
+    el('p', { class: 'section-info' }, selected.size
+      ? `Met de ${selectionText()}.`
+      : 'Uit alle onderdelen — of vink er eerst enkele aan bij Lessen.'),
+    el('div', { class: 'practice-list' }, KINDS.map(kind => {
+      const unable = kind.id === 'speak' && !canSpeak();
+      return practiceRow({
+        emoji: kind.emoji, title: kind.label,
+        meta: unable ? 'kan niet in deze browser' : kind.meta,
+        disabled: unable,
+        onclick: () => startKind(kind.id),
+      });
+    })),
+
+    el('h2', { class: 'section-head' }, 'In een ¡Vamos!-les'),
+    el('p', { class: 'section-info' }, 'Welke soorten ¡Vamos! door elkaar gebruikt.'),
+    el('div', { class: 'kind-chips', role: 'group', 'aria-label': 'Soorten in een ¡Vamos!-les' }, KINDS.map(kind => {
+      const unable = kind.id === 'speak' && !canSpeak();
+      return el('button', {
+        class: 'chip', type: 'button', disabled: unable, 'aria-pressed': String(on.includes(kind.id)),
+        onclick: () => setKinds(on.includes(kind.id) ? on.filter(id => id !== kind.id) : [...on, kind.id]),
+      }, `${kind.emoji} ${kind.label}`);
+    })),
+  ].filter(Boolean));
+}
+
+/* ------------------------------------------------------------------ */
+/* Tabblad Boeken                                                      */
+/* ------------------------------------------------------------------ */
+
+function renderBooks() {
+  $('#book-list').replaceChildren(...books.catalog().map(book => {
+    const place = books.placeIn(book.id);
+    const pct = Math.round(books.progressOf(book) * 100);
+    const status = !place ? `${book.chapters.length} hoofdstukken · nog niet begonnen`
+      : place.finished ? 'Uitgelezen'
+      : `Hoofdstuk ${place.chapter + 1} van ${book.chapters.length}`;
+    return el('li', {},
+      el('button', { class: 'book-card', type: 'button', onclick: () => openBook(book.id) },
+        el('img', { class: 'book-cover', src: book.cover, alt: '', loading: 'lazy', width: '78', height: '116' }),
+        el('span', { class: 'book-info' },
+          el('span', { class: 'book-head' },
+            el('span', { class: 'book-title', lang: 'es' }, book.title),
+            el('span', { class: 'book-level', title: `Niveau ${book.level}` }, book.level)),
+          el('span', { class: 'book-author' }, `${book.author} · ${book.year}`),
+          el('span', { class: 'book-about' }, book.about),
+          el('span', { class: 'book-progress' },
+            place ? el('span', { class: 'book-bar', 'aria-hidden': 'true' }, el('span', { style: `width:${pct}%` })) : null,
+            el('span', {}, status)))));
+  }));
+}
+
+async function openBook(id) {
+  show('screen-reader');
+  const ok = await bookReader.open(id, { leave: closeBook });
+  if (!ok && $('#screen-reader').classList.contains('is-active')) {
+    toast('Het boek kon niet geladen worden — ben je offline?', 4000);
+    closeBook();
+  }
+}
+
+function closeBook() {
+  bookReader.close();
+  renderBooks();
+  showHome();
 }
 
 /* ------------------------------------------------------------------ */
@@ -409,14 +516,15 @@ function refreshSelection() {
   let ready = atoms.length > 0;
   let summary = !ready ? 'Geen oefeningen'
     : selected.size ? `${parts} · ${atoms.length} oefeningen`
-    : `Niets geselecteerd: alles · ${atoms.length} oefeningen`;
-  if (!enabledKinds().length) {
+    : `Niets aangevinkt: alles · ${atoms.length} oefeningen`;
+  const kinds = enabledKinds();
+  if (!kinds.length) {
     ready = false;
-    summary = 'Vink minstens één soort oefening aan';
+    summary = 'Kies bij Oefenen minstens één soort voor ¡Vamos!';
   } else if (!atoms.length && (sole === 'listen' || sole === 'speak')) {
     // Luisteren of spreken zonder selectie: alle zinnen en dialoogregels.
     ready = true;
-    summary = 'Niets geselecteerd: alle zinnen';
+    summary = 'Niets aangevinkt: alle zinnen';
   } else if (atoms.length && sole === 'match') {
     ready = vocab >= MATCH_MIN;
     summary = ready ? `${parts} · ${vocab} woorden` : `Minstens ${MATCH_MIN} woorden nodig om te koppelen`;
@@ -424,10 +532,14 @@ function refreshSelection() {
     ready = vocab > 0;
     summary = ready ? `${parts} · ${vocab} woorden` : 'Geen woorden in deze selectie';
   }
+  // Niet alle soorten aan (tabblad Oefenen): toon welke, als emoji — of welke
+  // niet, als dat er minder zijn (spreken staat standaard uit).
+  if (ready && kinds.length < KINDS.length) {
+    const off = KINDS.filter(k => !kinds.includes(k.id));
+    summary += off.length <= 2 ? ` · zonder ${off.map(k => k.emoji).join(' ')}`
+      : ` · ${KINDS.filter(k => kinds.includes(k.id)).map(k => k.emoji).join(' ')}`;
+  }
   $('#btn-start').disabled = !ready;
-  // De volledige koppel- en kaartenronde, los van de aangevinkte soorten.
-  $('#btn-match').disabled = vocab < MATCH_MIN;
-  $('#btn-flash').disabled = vocab === 0;
   $('#selection-summary').textContent = summary;
 }
 
@@ -1557,7 +1669,10 @@ async function refreshVoiceSettings() {
   $('#btn-voice-remove').hidden = !have.tts && !have.stt;
 }
 
-function openRecentMistakes() {
+/* Recente fouten opent vanuit de instellingen of vanuit Oefenen; ✕ gaat terug. */
+let mistakesFrom = 'screen-settings';
+function openRecentMistakes(from = 'screen-settings') {
+  mistakesFrom = from;
   renderRecentMistakes();
   show('screen-mistakes');
 }
@@ -1636,8 +1751,18 @@ function applyMotionPreference() {
 
 function wire() {
   $('#btn-start').addEventListener('click', () => startPractice(practiceThemes()));
-  $('#btn-match').addEventListener('click', () => startMatch(practiceThemes()));
-  $('#btn-flash').addEventListener('click', () => startFlash(practiceThemes()));
+  for (const tab of document.querySelectorAll('.tab')) {
+    tab.addEventListener('click', () => {
+      // Nog eens op het actieve tabblad: terug naar boven.
+      if (tab.dataset.screen === homeTab && document.body.classList.contains('on-tab')) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      openTab(tab.dataset.screen);
+    });
+  }
+  $('#btn-reader-close').addEventListener('click', closeBook);
+  $('#btn-reader-chapters').addEventListener('click', bookReader.chooseChapter);
   // Onthoud welk onderdeel het laatst aangevinkt of meteen gestart werd.
   const rememberRow = e => {
     const box = e.target.closest('.row')?.querySelector('.row-check');
@@ -1675,13 +1800,13 @@ function wire() {
         return finishLesson();
       }
     }
-    renderTree(); refreshStats(); show('screen-start');
+    renderTree(); refreshStats(); showHome();
   });
   matchGridKeys($('#screen-match .match-grid'));
   $('#btn-quit-match').addEventListener('click', () => {
     // Wat je al gekoppeld hebt telt mee, ook als je vroeger stopt.
     if (match?.matched) match.finish();
-    renderTree(); refreshStats(); show('screen-start');
+    renderTree(); refreshStats(); showHome();
   });
 
   document.querySelectorAll('.flash-dirs .chip').forEach(chip =>
@@ -1696,13 +1821,11 @@ function wire() {
   $('#btn-flash-known').addEventListener('click', () => gradeFlash(true));
   $('#btn-flash-again').addEventListener('click', () => gradeFlash(false));
   $('#btn-flash-restart').addEventListener('click', () => startFlash());
-  const leaveFlash = () => { speech.stop(); flashCard = null; show('screen-start'); };
+  const leaveFlash = () => { speech.stop(); flashCard = null; showHome(); };
   $('#btn-quit-flash').addEventListener('click', leaveFlash);
   $('#btn-flash-home').addEventListener('click', leaveFlash);
 
-  $('#btn-home').addEventListener('click', () => show('screen-start'));
-  $('#btn-start-mistakes').addEventListener('click', () => startMistakesLesson({ scoped: true }));
-  $('#btn-start-review').addEventListener('click', startReviewLesson);
+  $('#btn-home').addEventListener('click', showHome);
   $('#btn-result-mistakes').addEventListener('click', () => startMistakesLesson({ scoped: true }));
   $('#btn-again').addEventListener('click', () => {
     if (lastMode === 'match') return startMatch();
@@ -1712,7 +1835,7 @@ function wire() {
     if (lastLesson?.listen) return startListenMode(lastLesson.themes);
     const themes = lastLesson?.themes ?? [...selected];
     // Dezelfde soorten als de vorige les, ook als die met ▶ bij één soort startte.
-    themes.length ? startLesson(themes, { kinds: lastLesson?.kinds }) : show('screen-start');
+    themes.length ? startLesson(themes, { kinds: lastLesson?.kinds }) : showHome();
   });
 
   $('#btn-report').addEventListener('click', async () => {
@@ -1730,7 +1853,7 @@ function wire() {
   });
 
   $('#btn-settings').addEventListener('click', openSettings);
-  $('#btn-settings-close').addEventListener('click', () => { renderTree(); show('screen-start'); });
+  $('#btn-settings-close').addEventListener('click', () => { renderTree(); refreshStats(); showHome(); });
 
   $('#set-sound').addEventListener('change', e => { storage.get().settings.sound = e.target.checked; storage.save(); });
   $('#set-speech').addEventListener('change', e => { storage.get().settings.speech = e.target.checked; storage.save(); });
@@ -1785,8 +1908,12 @@ function wire() {
   });
 
   $('#btn-reports').addEventListener('click', openReports);
-  $('#btn-mistakes').addEventListener('click', openRecentMistakes);
-  $('#btn-mistakes-close').addEventListener('click', openSettings);
+  $('#btn-mistakes').addEventListener('click', () => openRecentMistakes());
+  $('#btn-mistakes-close').addEventListener('click', () => {
+    if (mistakesFrom === 'screen-settings') return openSettings();
+    renderPractice();
+    showHome();
+  });
   $('#btn-mistakes-practice').addEventListener('click', () => startMistakesLesson());
   $('#btn-mistakes-clear').addEventListener('click', async () => {
     if (!storage.getMistakes().length) return;
@@ -1827,12 +1954,15 @@ function wire() {
       ok: 'Alles wissen', danger: true,
     })) return;
     storage.resetAll();
+    books.forgetPlaces();
     selected.clear();
     renderTree();
     refreshStats();
     applyMotionPreference();
     toast('Voortgang gewist.');
     show('screen-start');
+    renderPractice();
+    renderBooks();
   });
 
   // Ctrl+Enter (of Cmd+Enter) klikt altijd op de knop "Controleer"/"Verder",
@@ -1965,13 +2095,12 @@ async function boot() {
   storage.watchSaveErrors(() =>
     toast('Je voortgang kon niet bewaard worden — is de opslag vol, of zit je in een privévenster?', 6000));
   // Voortgang uit een ander tabblad: boom en tellers bijwerken.
-  storage.watch(() => { renderKinds(); renderTree(); refreshStats(); });
+  storage.watch(() => { renderPractice(); renderTree(); refreshStats(); });
   applyMotionPreference();
   wire();
   // Het laatst aangevinkte onderdeel staat er weer; thema's die niet meer bestaan niet.
   const known = new Set(data.tree().flatMap(g => g.themes.map(t => t.id)));
   for (const id of storage.getSelection()) if (known.has(id)) selected.add(id);
-  renderKinds();
   renderTree();
   refreshStats();
 

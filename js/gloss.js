@@ -125,28 +125,46 @@ if (typeof document !== 'undefined') {
   document.addEventListener('scroll', hidePop, true);
 }
 
+/* Een woord: letters, eventueel met een koppelteken of apostrof ertussen
+ * (Mari-Castaña). Zo hangen leestekens en een gedachtestreepje nooit aan het
+ * woord vast: in "—¿A dónde vas?—pregunta" zijn vas en pregunta allebei
+ * aantikbaar. */
+const WORD = /\p{L}+(?:[-'’]\p{L}+)*/gu;
+
+/** De woorden van een tekst, in volgorde. */
+export const wordsOf = text => String(text).match(WORD) ?? [];
+
 /**
  * Een alinea waarin elk gekend woord aantikbaar is.
  * @param text  Spaanse tekst
  */
 export const glossedParagraph = text => glossInto(el('p', {}), text);
 
-/** Zet de woorden van `text` in `p`, de gekende aantikbaar. @returns p */
-export function glossInto(p, text) {
-  for (const part of text.split(/(\s+)/)) {
-    if (!part.trim()) { p.append(part); continue; }
-    const gloss = glossFor(part);
-    if (!gloss) { p.append(part); continue; }
-    // Leestekens vóór en na het woord blijven erbuiten.
-    const [, lead, core, tail] = part.match(/^([¿¡"«(—–-]*)(.*?)([.,;:!?"»)…—–-]*)$/u);
-    const span = el('span', {
-      class: 'gloss-word', tabindex: '0', role: 'button', 'aria-label': `${core}: ${gloss.lines.join('; ')}`,
-      onclick: () => (popFor === span ? hidePop() : showPop(span, gloss)),
-      onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showPop(span, gloss); } },
-    }, core);
-    p.append(lead, span, tail);
+/**
+ * Zet de woorden van `text` in `p`, de gekende aantikbaar. @returns p
+ * @param lookup  woord → {word, lines} of null; standaard de cursus (glossFor).
+ *                Een boek geeft er een die ook zijn eigen woordenlijst kent.
+ */
+export function glossInto(p, text, lookup = glossFor) {
+  let at = 0;
+  for (const m of String(text).matchAll(WORD)) {
+    const gloss = lookup(m[0]);
+    if (!gloss) continue;
+    if (m.index > at) p.append(text.slice(at, m.index));
+    p.append(glossWord(m[0], gloss));
+    at = m.index + m[0].length;
   }
+  if (at < text.length) p.append(text.slice(at));
   return p;
+}
+
+function glossWord(core, gloss) {
+  const span = el('span', {
+    class: 'gloss-word', tabindex: '0', role: 'button', 'aria-label': `${core}: ${gloss.lines.join('; ')}`,
+    onclick: () => (popFor === span ? hidePop() : showPop(span, gloss)),
+    onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showPop(span, gloss); } },
+  }, core);
+  return span;
 }
 
 export { hidePop as hideGloss };

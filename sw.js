@@ -20,6 +20,13 @@ const ASSETS = [
   './css/style.css',
   './data/course.js',
   './data/sources.js',
+  './data/books.js',
+  './books/covers/first-reader.jpg',
+  './books/covers/elementary-reader.jpg',
+  './books/covers/spanish-tales.jpg',
+  './books/covers/raton-perez.jpg',
+  './books/covers/edad-de-oro.jpg',
+  './books/covers/alhambra.jpg',
   './js/main.js',
   './js/version.js',
   './js/data.js',
@@ -42,6 +49,8 @@ const ASSETS = [
   './js/intro.js',
   './js/gloss.js',
   './js/readAloud.js',
+  './js/books.js',
+  './js/bookReader.js',
   './js/numerals.js',
   './js/recognition.js',
   './js/dutch.js',
@@ -93,6 +102,19 @@ const ASSETS = [
   './js/types/dictation.js',
   './js/types/dialogueOrder.js',
   './js/types/agreement.js',
+];
+
+/* De tekst van de boeken (samen enkele megabytes) komt pas binnen als je een
+ * boek opent; de fetch-handler bewaart ze dan in de cache. Ze staan hier wel,
+ * zodat tools/release.mjs ze meetelt in het versienummer: een verbeterd boek
+ * geeft een nieuwe cache. */
+const ON_DEMAND = [
+  './books/first-reader.json',
+  './books/elementary-reader.json',
+  './books/spanish-tales.json',
+  './books/raton-perez.json',
+  './books/edad-de-oro.json',
+  './books/alhambra.json',
 ];
 
 /* Op de eigen laptop of het thuisnetwerk wordt er gewerkt aan de app: daar

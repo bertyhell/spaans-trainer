@@ -3,6 +3,15 @@
 Een oefenapp voor de cursus *Sí, claro nuevo 1.2*. Kies wat je wil oefenen, krijg korte
 lessen met wisselende oefenvormen, en woorden die je fout hebt komen vaker terug.
 
+Onderaan zitten drie tabbladen:
+
+- **Lessen** — de onderdelen van de cursus. Vink aan wat je wil en tik de gele ¡Vamos!-knop.
+- **Oefenen** — je fouten (alle, of enkel uit je selectie), alles door elkaar herhalen, één
+  soort oefening (luisteren, schrijven, zinnen bouwen, spreken, koppelen, flashcards,
+  meerkeuze), en welke soorten een ¡Vamos!-les gebruikt.
+- **Boeken** — zes Spaanse boeken uit het publiek domein om mee te lezen terwijl de stem
+  voorleest. Elk woord is aantikbaar (zie *Boeken*).
+
 Statische site: gewoon HTML, CSS en JavaScript. Geen framework, geen build, geen
 npm-afhankelijkheden.
 
@@ -58,6 +67,7 @@ node tools/test-check.mjs        # antwoordcontrole
 node tools/test-scheduler.mjs    # Leitner-planning en koppelronde
 node tools/test-phonetic.mjs     # klankschrift en stem-fonemen
 node tools/test-speakscore.mjs   # oordeel in de spreekmodus
+node tools/test-books.mjs        # boeken: zinnen knippen, bestanden, elk woord aantikbaar
 node tools/validate.mjs          # controleert data/course.js
 ```
 
@@ -143,19 +153,19 @@ het niet meer om het onderwerp te herkennen.
 grammaticavoorbeelden en leesteksten van de cursus. Woorden die ook een vervoeging of een
 ander woord zijn (*como*, *vino*) en namen midden in een zin (*Granada*) vallen weg.
 
-**Soorten oefeningen.** Bovenaan het startscherm klap je *Soorten oefeningen* open en vink
-je aan wat je wil: luisteren, schrijven, zinnen bouwen, spreken, woorden koppelen,
-flashcards en meerkeuze (`KINDS` in `js/types/index.js`; elke oefenvorm hoort bij precies
-één soort). Lessen, ▶ bij een onderdeel, fouten oefenen en de herhaling kiezen dan enkel uit
-die vormen; ▶ bij een soort start meteen een les met enkel die soort, zonder de vakjes te
-veranderen. In een les is koppelen één bord van tien woorden en een flashcard één kaart; staat
-één soort met een eigen scherm alleen aan, dan start ¡Vamos! dat scherm: de volledige
-koppelronde, de kaartenronde, de luisterles of de spreekmodus. De koppel- en kaartenronde
-starten ook altijd met de knoppen naast ¡Vamos!. Een flashcard beoordeel je zelf
-en verschuift daarom geen doos.
+**Soorten oefeningen.** Elke oefenvorm hoort bij precies één soort: luisteren, schrijven,
+zinnen bouwen, spreken, woorden koppelen, flashcards of meerkeuze (`KINDS` in
+`js/types/index.js`). Op het tabblad *Oefenen* start ▶ bij een soort meteen een les met enkel
+die soort, uit de onderdelen die bij *Lessen* aangevinkt staan (of alles). Daaronder kies je
+welke soorten een ¡Vamos!-les door elkaar gebruikt; lessen, ▶ bij een onderdeel, fouten
+oefenen en de herhaling kiezen dan enkel uit die vormen, en het bolletje naast ¡Vamos! toont
+welke soorten aan staan. In een les is koppelen één bord van tien woorden en een flashcard één
+kaart; is er maar één soort met een eigen scherm, dan start dat scherm: de volledige
+koppelronde, de kaartenronde, de luisterles of de spreekmodus. Een flashcard beoordeel je
+zelf en verschuift daarom geen doos.
 
-**Gemengde herhaling.** "Herhaal alles door elkaar" trekt uit alles wat je al eens zag, over
-de thema's heen. Door elkaar oefenen blijft beter hangen dan thema per thema.
+**Gemengde herhaling.** "Alles door elkaar" (tabblad *Oefenen*) trekt uit alles wat je al eens
+zag, over de thema's heen. Door elkaar oefenen blijft beter hangen dan thema per thema.
 
 **Tikken in een leestekst.** Elk gekend woord in een leestekst is aantikbaar: de woordenlijst,
 een vervoegde vorm (*fuimos* → ir/ser, nosotros, indefinido), een meervoud, een voltooid
@@ -184,7 +194,7 @@ typefout — dat is een vergissing, geen slordigheid.
 
 ## Spreekmodus
 
-Vink bij de soorten oefeningen enkel *Spreken* aan en tik ¡Vamos!: de app zegt een zin of
+Tik op het tabblad *Oefenen* ▶ bij *Spreken*: de app zegt een zin of
 woord, jij zegt het na. Met een
 selectie oefen je de zinnen en woorden van die onderdelen, zonder selectie alle zinnen en
 dialoogregels (tot veertien woorden). Nazeggen heeft een eigen doos per zin (`<id>:say`),
@@ -256,6 +266,59 @@ hoogstens *bijna*, nooit *juist*.
 spreekmodus zeggen en Whisper meeluisteren: de app moet haar eigen voorbeeld goedkeuren, en
 wat een groter model (`--asr small`) niet verstaat, is na te kijken in `phonetic.js`.
 
+## Boeken
+
+Zes boeken van [Project Gutenberg](https://www.gutenberg.org), van makkelijk naar moeilijk.
+Gekozen op niveau en op hoe vaak ze gedownload worden; de Engelse uitgaven van *Tales of the
+Alhambra* en *Ratón Pérez* zijn vervangen door de Spaanse.
+
+| boek | Gutenberg | niveau | woorden |
+|---|---|---|---|
+| *A First Spanish Reader* — Roessler en Remy (1905) | [15353](https://www.gutenberg.org/ebooks/15353) | A1–A2 | 19 000 |
+| *An Elementary Spanish Reader* — Harrison (1913) | [22065](https://www.gutenberg.org/ebooks/22065) | A2 | 10 000 |
+| *Spanish Tales for Beginners* — Hills en Reinhardt (1910) | [36805](https://www.gutenberg.org/ebooks/36805) | A2–B1 | 32 000 |
+| *Ratón Pérez* — Luis Coloma (1911) | [36558](https://www.gutenberg.org/ebooks/36558) | B1 | 4 000 |
+| *La Edad de Oro* — José Martí (1889) | [19898](https://www.gutenberg.org/ebooks/19898) | B1 | 66 000 |
+| *Cuentos de la Alhambra* — Washington Irving (1833) | [52262](https://www.gutenberg.org/ebooks/52262) | B2 | 29 000 |
+
+**Lezen en luisteren.** De lezer (`js/bookReader.js`) toont één hoofdstuk en leest het zin
+per zin voor met dezelfde stem als de luisteroefeningen (`speech.reader`); de zin die je
+hoort is gemarkeerd en schuift mee in beeld. Knoppen: van het begin van het hoofdstuk, vorige
+zin, pauze/verder. Aan het eind van een hoofdstuk gaat het vanzelf verder met het volgende.
+Scroll je zelf terwijl het stilstaat, dan begint het voorlezen bij de eerste zin in beeld.
+`splitSentences` in `js/books.js` knipt een alinea in zinnen (afkortingen als *D.* en *V. M.*
+sluiten geen zin af, "¿A dónde vas?—pregunta…" blijft één zin) en een zin van meer dan
+veertig woorden nog eens op `;`, `:` en komma's, zodat geen stuk langer duurt dan nodig.
+Het scherm blijft aan zolang er voorgelezen wordt (Wake Lock).
+
+**Waar je was.** Per boek onthoudt `localStorage` het hoofdstuk en de zin, onder een eigen
+sleutel `spa12.books` (los van de voortgang, want die zou anders bij elke zin opnieuw
+weggeschreven worden). Ze gaat niet mee in de reservekopie; *Alle voortgang wissen* wist ze
+wel. De lijst toont per boek hoe ver je bent.
+
+**Elk woord aantikbaar.** Een aangetikt woord zoekt eerst in de woordenlijst van het boek
+(`glossary` in `books/<id>.json`, vorm → korte Nederlandse uitleg, met infinitief, persoon en
+tijd bij een vervoegde vorm), dan in de cursus (`js/gloss.js`). Woorden met een streepje
+ertussen (*—dijo*) zijn ook aantikbaar.
+
+**Een boek toevoegen of opnieuw maken.**
+
+```bash
+python3 tools/books.py              # .cache/books/pg<id>.html → books/<id>.json, covers, data/books.js
+node tools/book-glossary.mjs todo 1200   # vormen zonder uitleg, in stukken → .cache/books/todo/
+#   … elk stuk invullen (vorm<TAB>uitleg), zie .cache/books/GLOSS-BRIEF.md
+node tools/book-glossary.mjs merge .cache/books/gloss-out
+node tools/book-glossary.mjs check  # elk woord in elk boek heeft een uitleg?
+```
+
+`tools/books.py` haalt de HTML-uitgave van Gutenberg op (eenmalig, in `.cache/books/`),
+neemt enkel de tekst tussen de begin- en eindkop uit `BOOKS`, laat paginanummers,
+voetnoten en de Gutenberg-licentietekst weg, zet oude spelling om (*fué* → *fue*, en bij de
+Alhambra-vertaling *muger* → *mujer*), knipt te lange hoofdstukken in delen en maakt een
+omslag van 240 px breed. Een bestaande `glossary` blijft staan. De tekst van een boek wordt
+pas geladen als je het opent; de service worker bewaart hem dan voor offline (`ON_DEMAND` in
+`sw.js`), de omslagen zitten in de gewone cache.
+
 ## Een oefenvorm toevoegen
 
 Maak een module in `js/types/` die dit contract volgt, en zet ze in `js/types/index.js`:
@@ -297,6 +360,8 @@ js/hints.js           ezelsbruggetjes en vuistregels onder een fout antwoord
 js/hintLadder.js      hint bij het intypen (eerste letter, dan meer)
 js/intro.js           kennismakingskaart voor een nieuw woord
 js/gloss.js           betekenis van een aangetikt woord in een leestekst
+js/books.js           boekenplank: catalogus, tekst laden, leesplaats, zinnen knippen
+js/bookReader.js      de lezer: hoofdstuk tonen, voorlezen, meescrollen
 js/numerals.js        getallen, uren, data en prijzen voluit en in cijfers
 js/recognition.js     spraakherkenning van de browser voor de spreekoefeningen
 js/phonetic.js        klankschrift (IPA) en de fonemen voor de stem
@@ -308,7 +373,10 @@ js/matchRound.js      de koppelronde
 js/flashcardView.js   een flashcard tekenen (kaartenronde en kaart in een les)
 js/types/             de oefenvormen
 data/course.js        gegenereerde oefendata
-tools/                server, tests, validatie, samenvoegen
+data/books.js         catalogus van de boeken (tools/books.py)
+books/                tekst en woordenlijst per boek, omslagen in books/covers/
+tools/                server, tests, validatie, samenvoegen, boeken (books.py,
+                      book-glossary.mjs)
 tools/content/        handmatig samengestelde inhoud: toetsen, werkboek, dialogen,
                       teksten, klemtoon, grammatica-uitleg
 DESIGN-BRIEF.md       opdracht voor de vormgeving
@@ -336,3 +404,6 @@ zodat je je eigen wijzigingen meteen ziet.
 
 De cursusmarkdown en de foto's staan in `.gitignore` en horen niet online. Alleen de
 afgeleide oefendata gaat mee in de repo.
+
+De boeken zijn publiek domein. Hun tekst komt van Project Gutenberg, zonder de
+Gutenberg-licentietekst; de Nederlandse woordenlijsten zijn voor deze app gemaakt.
