@@ -140,14 +140,26 @@ const lessonSize = () => Number(storage.get().settings.lessonSize) || 12;
 /* Vanaf zoveel recente fouten krijg je een snelknop om ze te oefenen. */
 const MISTAKE_CHIP_MIN = 3;
 
-function refreshStats() {
-  $('#stat-streak').querySelector('b').textContent = storage.currentStreak();
-  $('#stat-done').querySelector('b').textContent = storage.get().exercisesDone;
-  const n = storage.getMistakes().filter(m => data.getAtom(m.atomId)).length;
+/** De thema's waaruit de foutenknop op het startscherm put: de aangevinkte, of alles. */
+const mistakeScope = () => selected.size ? [...selected] : null;
+
+/** De foutenknoppen tellen enkel fouten uit de aangevinkte onderdelen. */
+function refreshMistakesChips() {
+  const only = mistakeScope() && new Set(mistakeScope());
+  const n = storage.getMistakes().filter(m => {
+    const atom = data.getAtom(m.atomId);
+    return atom && (!only || only.has(atom.theme));
+  }).length;
   for (const btn of [$('#btn-start-mistakes'), $('#btn-result-mistakes')]) {
     btn.hidden = n < MISTAKE_CHIP_MIN;
     btn.textContent = `🔁 ${n} ${n === 1 ? 'fout' : 'fouten'} oefenen`;
   }
+}
+
+function refreshStats() {
+  $('#stat-streak').querySelector('b').textContent = storage.currentStreak();
+  $('#stat-done').querySelector('b').textContent = storage.get().exercisesDone;
+  refreshMistakesChips();
   // Een ruwe telling volstaat om te beslissen of de knop zinvol is.
   $('#btn-start-review').hidden = Object.keys(storage.get().progress).length < REVIEW_MIN;
 }
@@ -387,6 +399,7 @@ const practiceThemes = () => selected.size
 
 function refreshSelection() {
   storage.setSelection(selected);
+  refreshMistakesChips();
   const themes = practiceThemes();
   const atoms = themes.flatMap(id => data.atomsForTheme(id));
   const vocab = atoms.filter(a => a.kind === 'vocab').length;
@@ -1374,9 +1387,12 @@ function renderRecentMistakes() {
   }
 }
 
-/** Een les met enkel de oefeningen uit de recente fouten. */
-function startMistakesLesson() {
-  startLesson([], { items: itemsForMistakes(), mistakes: true });
+/** Een les met enkel de oefeningen uit de recente fouten: uit de aangevinkte
+ *  onderdelen (startscherm), of alle fouten (instellingen). */
+let lastMistakesScoped = false;
+function startMistakesLesson({ scoped = false } = {}) {
+  lastMistakesScoped = scoped;
+  startLesson([], { items: itemsForMistakes(scoped ? mistakeScope() : null), mistakes: true });
 }
 
 /** Een herhaling door elkaar, over alles wat je al eens oefende. */
@@ -1670,12 +1686,12 @@ function wire() {
   $('#btn-flash-home').addEventListener('click', leaveFlash);
 
   $('#btn-home').addEventListener('click', () => show('screen-start'));
-  $('#btn-start-mistakes').addEventListener('click', startMistakesLesson);
+  $('#btn-start-mistakes').addEventListener('click', () => startMistakesLesson({ scoped: true }));
   $('#btn-start-review').addEventListener('click', startReviewLesson);
-  $('#btn-result-mistakes').addEventListener('click', startMistakesLesson);
+  $('#btn-result-mistakes').addEventListener('click', () => startMistakesLesson({ scoped: true }));
   $('#btn-again').addEventListener('click', () => {
     if (lastMode === 'match') return startMatch();
-    if (lastLesson?.mistakes) return startMistakesLesson();
+    if (lastLesson?.mistakes) return startMistakesLesson({ scoped: lastMistakesScoped });
     if (lastLesson?.review) return startReviewLesson();
     if (lastLesson?.speak) return startSpeakMode(lastLesson.themes);
     if (lastLesson?.listen) return startListenMode(lastLesson.themes);
@@ -1756,7 +1772,7 @@ function wire() {
   $('#btn-reports').addEventListener('click', openReports);
   $('#btn-mistakes').addEventListener('click', openRecentMistakes);
   $('#btn-mistakes-close').addEventListener('click', openSettings);
-  $('#btn-mistakes-practice').addEventListener('click', startMistakesLesson);
+  $('#btn-mistakes-practice').addEventListener('click', () => startMistakesLesson());
   $('#btn-mistakes-clear').addEventListener('click', async () => {
     if (!storage.getMistakes().length) return;
     if (!await ask({ title: 'Alle recente fouten wissen?', ok: 'Wissen', danger: true })) return;

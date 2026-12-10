@@ -271,8 +271,10 @@ const MISTAKE_POOL = 30;
  * eerst, in de richting waarin het misliep. Zonder bekende richting geldt
  * dezelfde regel als in een gewone les: nl→es pas na es→nl.
  */
-export function itemsForMistakes() {
+export function itemsForMistakes(themeIds = null) {
+  const only = themeIds ? new Set(themeIds) : null;
   const mistakes = storage.getMistakes()
+    .filter(m => !only || only.has(data.getAtom(m.atomId)?.theme))
     .sort((a, b) => (b.count ?? 1) - (a.count ?? 1) || b.at - a.at)
     .slice(0, MISTAKE_POOL);
   const items = [];
