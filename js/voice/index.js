@@ -114,6 +114,10 @@ export function stop() {
   current = null;
 }
 
+/** Het geluid even stilzetten, midden in een zin, en weer verder. */
+export function pause() { if (ctx?.state === 'running') ctx.suspend().catch(() => {}); }
+export function resume() { if (ctx?.state === 'suspended') ctx.resume().catch(() => {}); }
+
 /** Speelt een buffer af; lost op wanneer hij gedaan is (of gestopt). */
 function play(samples, sampleRate) {
   stop();

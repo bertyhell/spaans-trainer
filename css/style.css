@@ -306,15 +306,19 @@ button, button * { user-select: none; -webkit-user-select: none; -webkit-touch-c
   animation: say-making 1.2s ease-in-out infinite;
 }
 @keyframes say-making { 50% { text-decoration-color: transparent; } }
-.read-aloud { position: relative; display: inline-grid; place-items: center; }
-.read-aloud[data-state="playing"] { background: var(--brand); }
-.read-aloud[data-state="waiting"] .read-aloud-icon { opacity: .35; }
+.read-controls { display: flex; align-items: center; gap: 6px; flex: none; }
+.read-ctl { position: relative; display: inline-grid; place-items: center; color: var(--ink); padding: 0; }
+.read-ctl-icon { display: grid; place-items: center; }
+.read-ctl svg { display: block; }
+.read-restart svg, .read-back svg { width: 17px; height: 17px; }
+.read-ctl:disabled { opacity: .35; cursor: default; }
+.read-aloud:not([data-state="idle"]) { background: var(--brand); color: var(--brand-ink); }
+.read-aloud[data-state="waiting"] .read-ctl-icon { opacity: .35; }
 .read-aloud[data-state="waiting"]::after {
   content: ''; position: absolute; inset: 3px; border-radius: 50%;
   border: 3px solid var(--line); border-top-color: var(--brand-ink);
   animation: say-spin .8s linear infinite;
 }
-@media (prefers-color-scheme: dark) { .read-aloud[data-state="waiting"]::after { border-top-color: var(--brand); } }
 @keyframes say-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   .say-part.is-generating { animation: none; }

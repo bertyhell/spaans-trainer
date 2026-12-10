@@ -2,8 +2,9 @@
  *
  * Elke zin is een eigen <span>, zodat je ziet waar de stem is: de zin die
  * speelt licht op, de zin die de stem van het toestel nog aan het maken is,
- * krijgt een golvende onderlijn. Moet je wachten op een zin, dan draait de
- * knop; tijdens het afspelen stopt dezelfde knop het voorlezen. */
+ * krijgt een golvende onderlijn. Naast de grote knop (🔊, dan pauze/verder,
+ * die draait als je op een zin moet wachten) staan "van het begin" en
+ * "vorige zin". */
 
 import { el } from './dom.js';
 import { glossInto } from './gloss.js';
@@ -42,35 +43,56 @@ export function readAloud(text, speech) {
 
   if (!speech.available()) return { body, button: null };
 
-  let stopper = null;
-  const button = el('button', {
-    class: 'speaker read-aloud', type: 'button', 'aria-label': 'Lees de tekst voor',
-    // In een <summary> zou een tik de tekst ook open- of dichtklappen.
-    onclick: e => { e.preventDefault(); stopper ? stopper() : start(); },
-  }, el('span', { class: 'read-aloud-icon', 'aria-hidden': 'true' }, '🔊'));
+  const player = speech.reader(parts.map(p => p.text), { onChange: show });
+
+  // In een <summary> zou een tik de tekst ook open- of dichtklappen.
+  const control = (cls, label, icon, act) => el('button', {
+    class: `speaker read-ctl ${cls}`, type: 'button', 'aria-label': label, title: label,
+    onclick: e => { e.preventDefault(); act(); },
+  }, el('span', { class: 'read-ctl-icon', 'aria-hidden': 'true', html: icon }));
+
+  const restart = control('read-restart', 'Van het begin', ICONS.restart, () => player.play(0));
+  const back = control('read-back', 'Vorige zin', ICONS.back, () => player.play(Math.max(0, player.state.current - 1)));
+  const main = control('read-aloud', 'Lees de tekst voor', ICONS.speaker, () => {
+    const st = player.state;
+    if (st.done) player.play(0);
+    else if (st.paused) player.resume();
+    else player.pause();
+  });
+  const button = el('span', { class: 'read-controls' }, restart, back, main);
 
   let shown = -1;
-  function show({ playing, generating, waiting, done }) {
+  function show({ current, generating, waiting, paused, done }) {
     parts.forEach(({ node }, i) => {
-      node.classList.toggle('is-playing', i === playing);
-      node.classList.toggle('is-generating', i === generating && i !== playing);
+      node.classList.toggle('is-playing', i === current && !waiting);
+      node.classList.toggle('is-generating', i === generating && (i !== current || waiting));
     });
-    if (done) stopper = null;
-    const state = done ? 'idle' : waiting ? 'waiting' : 'playing';
-    button.dataset.state = state;
-    button.setAttribute('aria-busy', String(state === 'waiting'));
-    button.setAttribute('aria-label', state === 'idle' ? 'Lees de tekst voor' : 'Stop met voorlezen');
-    button.firstChild.textContent = state === 'playing' ? '⏹' : '🔊';
-    if (playing >= 0 && playing !== shown) follow(parts[playing].node);
-    shown = playing;
+    const state = done ? 'idle' : paused ? 'paused' : waiting ? 'waiting' : 'playing';
+    main.dataset.state = state;
+    main.setAttribute('aria-busy', String(state === 'waiting'));
+    const [label, icon] = state === 'idle' ? ['Lees de tekst voor', ICONS.speaker]
+      : state === 'paused' ? ['Verder voorlezen', ICONS.play]
+      : ['Pauzeer', ICONS.pause];
+    main.setAttribute('aria-label', label);
+    main.title = label;
+    main.firstChild.innerHTML = icon;
+    back.disabled = done;
+    if (current >= 0 && current !== shown) follow(parts[current].node);
+    shown = current;
   }
-
-  function start() {
-    stopper = speech.speakParts(parts.map(p => p.text), { onChange: show });
-  }
+  show(player.state);
 
   return { body, button };
 }
+
+const svg = path => `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">${path}</svg>`;
+const ICONS = {
+  speaker: '🔊',
+  play: svg('<path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/>'),
+  pause: svg('<rect x="6" y="5" width="4.5" height="14" rx="1.2"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.2"/>'),
+  back: svg('<rect x="5" y="5" width="2.6" height="14" rx="1"/><path d="M19 6.2v11.6a1 1 0 0 1-1.55.83L9.8 13.2a1.4 1.4 0 0 1 0-2.4l7.65-5.43A1 1 0 0 1 19 6.2z"/>'),
+  restart: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 4.5v4.2h4.2"/></svg>',
+};
 
 /** Houdt de zin die speelt in beeld, binnen het scrollende tekstvak. */
 function follow(node) {

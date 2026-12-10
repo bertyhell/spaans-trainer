@@ -181,103 +181,156 @@ export function stop() {
 
 /* Een leestekst in één keer laten maken door de stem van het toestel duurt
  * lang voor je iets hoort. Daarom zin per zin: de eerste zin speelt zodra hij
- * klaar is, en terwijl hij speelt, wordt de volgende al gemaakt (tot AHEAD
+ * klaar is, en terwijl hij speelt, worden de volgende al gemaakt (tot AHEAD
  * zinnen vooruit). De ingebouwde stem van de browser maakt niets vooraf; daar
- * helpt het opdelen tegen Chrome, dat lange uitingen halverwege afbreekt. */
+ * helpt het opdelen tegen Chrome, dat lange uitingen halverwege afbreekt.
+ *
+ * Pauzeren: de stem van het toestel houdt midden in de zin stil (de
+ * AudioContext staat even stil). De stem van de browser kan dat niet overal
+ * betrouwbaar; daar begint "verder" de zin opnieuw. */
 const AHEAD = 2;
 const PART_GAP = 150;   // ms stilte tussen twee zinnen
-let reel = null;
+let reel = null;        // de voorlezer die nu bezig is
 
 function stopReel() {
   if (!reel) return;
   const r = reel;
   reel = null;
-  r.stopped = true;
-  r.set({ playing: -1, generating: -1, waiting: false, done: true });
+  r.halt();
 }
 
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 /**
- * Speelt een lange tekst deel per deel af.
+ * Een voorlezer voor een lange tekst, zin per zin.
  * @param parts     string[]: de zinnen, in volgorde
- * @param onChange  ({playing, generating, waiting, done}) bij elke verandering:
- *                  welk deel speelt en welk gemaakt wordt (-1: geen), of er op
- *                  een deel gewacht wordt, en of het gedaan is
- * @returns {() => void} stopt het afspelen
+ * @param onChange  bij elke verandering, met {current, generating, waiting, paused, done}:
+ *                  de zin waar hij is en de zin die gemaakt wordt (-1: geen),
+ *                  of hij op die zin wacht, of hij gepauzeerd is, en of hij stilstaat
+ * @returns {{play(from?), pause(), resume(), stop(), state}}
+ *   play(i) begint (opnieuw) bij zin i, ook midden in het voorlezen
  */
-export function speakParts(parts, { rate = 0.9, onChange = () => {} } = {}) {
-  stop();
-  played = true;
-  const r = {
-    stopped: false,
-    state: { playing: -1, generating: -1, waiting: false, done: false },
-    set(patch) { Object.assign(r.state, patch); onChange({ ...r.state }); },
-  };
+export function reader(parts, { rate = 0.9, onChange = () => {} } = {}) {
   const say = parts.map(p => speakable(p));
-  if (storage.get().settings.speech === false || !say.length) {
-    r.set({ done: true });
-    return () => {};
-  }
-  reel = r;
-  const finish = () => { if (reel === r) { reel = null; r.set({ playing: -1, generating: -1, waiting: false, done: true }); } };
-  (usesNeural() ? neuralParts(r, say, rate) : browserParts(r, say, 0, rate)).finally(finish);
-  return () => { if (reel === r) stop(); };
-}
+  const state = { current: -1, generating: -1, waiting: false, paused: false, done: true };
+  const set = patch => { Object.assign(state, patch); onChange({ ...state }); };
 
-async function browserParts(r, say, from, rate) {
-  for (let i = from; i < say.length && !r.stopped; i++) {
-    if (i > from) await pause(PART_GAP);
-    if (r.stopped) return;
-    r.set({ playing: i, waiting: false });
-    await browserSpeak(say[i], rate);
-  }
-}
+  const clips = new Map();   // zin → {promise, ready}
+  let busy = null;           // de zin die nu gemaakt wordt (een belofte)
+  let run = 0;               // elke (her)start krijgt een nummer; oude lussen stoppen dan
+  let browser = false;       // speelt de stem van de browser (geen echte pauze)?
+  let waiters = [];
+  const me = { halt };
+  const live = id => reel === me && run === id;
+  const wake = () => { waiters.forEach(w => w()); waiters = []; };
+  const unpaused = () => (state.paused ? new Promise(r => waiters.push(r)) : Promise.resolve());
 
-async function neuralParts(r, say, rate) {
-  // Per deel een belofte die de maker inlost en de speler afwacht.
-  const clips = say.map(() => {
-    const c = {};
-    c.promise = new Promise((resolve, reject) => { c.resolve = resolve; c.reject = reject; });
+  function generate(i) {
+    set({ generating: i });
+    const c = { ready: false };
+    c.promise = neural.synth(say[i], { rate }).then(clip => { c.ready = true; return clip; });
     c.promise.catch(() => {});
-    return c;
-  });
-  let at = 0;     // het deel dat de speler nu wil
-  let next = 0;   // het volgende deel om te maken
-  let busy = false;
-  const make = () => {
-    if (r.stopped || busy || next >= say.length || next > at + AHEAD) return;
-    const i = next++;
-    busy = true;
-    r.set({ generating: i });
-    neural.synth(say[i], { rate })
-      .then(clip => { clips[i].ready = true; clips[i].resolve(clip); }, clips[i].reject)
-      .finally(() => {
-        busy = false;
-        if (!r.stopped) r.set({ generating: -1 });
-        make();
-      });
-  };
-
-  for (; at < say.length; at++) {
-    make();
-    let clip;
-    if (!clips[at].ready) r.set({ playing: -1, waiting: true });
-    try {
-      clip = await clips[at].promise;
-    } catch {
-      // De stem van het toestel faalt: de rest met de stem van de browser.
-      if (!r.stopped && voice) { r.set({ waiting: false }); await browserParts(r, say, at, rate); }
-      return;
-    }
-    if (r.stopped) return;
-    if (at > 0 && !r.state.waiting) await pause(PART_GAP);
-    if (r.stopped) return;
-    r.set({ playing: at, waiting: false });
-    make();
-    await neural.playClip(clip);
-    if (r.stopped) return;
+    clips.set(i, c);
+    busy = c.promise.catch(() => {}).finally(() => {
+      busy = null;
+      if (state.generating === i) set({ generating: -1 });
+      make();
+    });
   }
+
+  /** De eerstvolgende zin die nog niet gemaakt is, tot AHEAD voorbij de huidige. */
+  function make() {
+    if (busy || reel !== me || browser) return;
+    const from = Math.max(state.current, 0);
+    for (let i = from; i < Math.min(say.length, from + 1 + AHEAD); i++) {
+      if (!clips.has(i)) { generate(i); return; }
+    }
+  }
+
+  async function clipFor(i) {
+    while (!clips.has(i)) {
+      if (busy) await busy;
+      else generate(i);
+    }
+    return clips.get(i).promise;
+  }
+
+  async function loop(id, from) {
+    for (let i = from; i < say.length; i++) {
+      set({ current: i, waiting: false });
+      await unpaused();
+      if (!live(id)) return;
+      if (!browser) {
+        make();
+        if (!clips.get(i)?.ready) set({ waiting: true });
+        let clip = null;
+        try { clip = await clipFor(i); } catch { browser = Boolean(voice); }
+        if (!live(id)) return;
+        set({ waiting: false });
+        if (!clip && !browser) break;   // geen enkele stem meer
+        if (clip) {
+          await unpaused();
+          if (!live(id)) return;
+          make();
+          await neural.playClip(clip);
+        }
+      }
+      if (browser) {
+        await browserSpeak(say[i], rate);
+        if (!live(id)) return;
+        // Pauzeren brak de uiting af: na "verder" dezelfde zin opnieuw.
+        if (state.paused) { i--; continue; }
+      }
+      if (!live(id)) return;
+      if (i + 1 < say.length) await sleep(PART_GAP);
+      if (!live(id)) return;
+    }
+    if (live(id)) { reel = null; set({ current: -1, waiting: false, paused: false, done: true }); }
+  }
+
+  function play(from = 0) {
+    if (storage.get().settings.speech === false || !say.length) return;
+    cancelAutoplay();
+    played = true;
+    if (reel !== me) {
+      stop();             // andere spraak, of een andere voorlezer
+      reel = me;
+      browser = !usesNeural();
+    } else {
+      // Al bezig: wat nu klinkt afbreken en elders verder.
+      synth?.cancel();
+      neural.stop();
+    }
+    neural.resume();
+    run++;
+    set({ paused: false, done: false, waiting: false });
+    wake();
+    loop(run, Math.max(0, Math.min(from, say.length - 1)));
+  }
+
+  function pause() {
+    if (reel !== me || state.paused) return;
+    set({ paused: true });
+    if (browser) synth?.cancel();
+    else neural.pause();
+  }
+
+  function resume() {
+    if (reel !== me || !state.paused) return;
+    neural.resume();
+    set({ paused: false });
+    wake();
+  }
+
+  function halt() {
+    run++;
+    neural.stop();
+    neural.resume();
+    set({ current: -1, generating: -1, waiting: false, paused: false, done: true });
+    wake();
+  }
+
+  return { play, pause, resume, stop: () => { if (reel === me) stop(); }, state };
 }
 
 /** Kunnen er nu luisteroefeningen komen? */
