@@ -704,22 +704,26 @@ function showFeedback(result) {
   const nextLabel = session.isLast ? 'Afronden' : 'Volgende';
   btn.textContent = nextLabel;
   // Na een fout even wachten: de uitleg moet gelezen worden, niet weggeklikt.
-  if (result.correct || result.selfGraded) {
+  // Bij "bijna juist" half zo lang: er is minder te lezen.
+  const delay = result.selfGraded || (result.correct && !result.almost) ? 0
+    : state === 'almost' ? ERROR_DELAY_SECONDS / 2 : ERROR_DELAY_SECONDS;
+  if (!delay) {
     btn.disabled = false;
   } else {
-    let left = ERROR_DELAY_SECONDS;
+    const TICK = 0.5;
+    let left = delay;
     nextLocked = true;
     btn.disabled = true;
-    btn.textContent = `${nextLabel} (${left})`;
+    btn.textContent = `${nextLabel} (${Math.ceil(left)})`;
     clearInterval(lockTimer);
     lockTimer = setInterval(() => {
-      left--;
-      if (left > 0) { btn.textContent = `${nextLabel} (${left})`; return; }
+      left -= TICK;
+      if (left > 0) { btn.textContent = `${nextLabel} (${Math.ceil(left)})`; return; }
       unlockNext();
       btn.textContent = nextLabel;
       btn.disabled = false;
       btn.focus();
-    }, 1000);
+    }, TICK * 1000);
   }
   btn.focus();
 
