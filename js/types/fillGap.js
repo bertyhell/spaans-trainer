@@ -45,7 +45,7 @@ export default {
   render(item, root, ctx) {
     const { atom } = item;
 
-    let sentence, answers, options, hint, spoken, cue = null;
+    let sentence, answers, options, hint, spoken, cue = null, reject = [];
     if (atom.kind === 'grammar') {
       const ex = pickExample(atom);
       sentence = ex.es;
@@ -62,6 +62,9 @@ export default {
       spoken = atom.es;
       // Het werkwoord (en de persoon) dat in het gat moet: "(levantarse)".
       cue = blank.hint ?? null;
+      // De andere vormen van hetzelfde woord (fontanero, fontaneros …) zijn
+      // geen typfout maar net de fout waar het om draait.
+      reject = blank.reject ?? [];
     }
 
     const [before, after] = splitGap(sentence);
@@ -122,7 +125,7 @@ export default {
     return {
       focus() { gapNode.focus(); },
       check() {
-        const r = checkAnswer(gapNode.value, answers);
+        const r = checkAnswer(gapNode.value, answers, { rejectNear: reject });
         return ladder.apply({ ...r, given: gapNode.value });
       },
       reveal({ correct, almost }) {

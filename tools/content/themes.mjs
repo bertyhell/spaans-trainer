@@ -30,6 +30,7 @@ export const CONTENT_THEMES = [
   grammar('gr-imperativo', 'De gebiedende wijs', '📢'),
   grammar('gr-desde-hace', 'Desde, hace en desde hace', '⏳'),
   grammar('gr-woordkeuze', 'Het juiste woord', '🎯'),
+  grammar('gr-geslacht-getal', 'Geslacht en getal: maak het passend', '👫'),
   grammar('gr-zin-presente', 'Presente', '•', IN_SENTENCES),
   grammar('gr-zin-indefinido', 'Indefinido', '•', IN_SENTENCES),
   grammar('gr-zin-imperfecto', 'Imperfecto', '•', IN_SENTENCES),
