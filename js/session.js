@@ -7,7 +7,7 @@
 import * as scheduler from './scheduler.js';
 import * as storage from './storage.js';
 import * as data from './data.js';
-import { pickType, supportedFor, fits, modeOf, byId } from './types/index.js';
+import { pickType, supportedFor, supportsAny, fits, modeOf, byId } from './types/index.js';
 import { shuffle } from './dom.js';
 
 /** Een fout beantwoorde vraag komt zoveel vragen later nog eens terug. */
@@ -57,7 +57,7 @@ export class Session {
     // Eerst wegfilteren wat geen enkele oefenvorm aankan, dán pas trekken.
     // Andersom zou een les korter worden dan gevraagd omdat er achteraf
     // items uitvallen die de trekking al had opgebruikt.
-    const eligible = items.filter(item => supportedFor(item, env).length > 0);
+    const eligible = items.filter(item => supportsAny(item, env));
     const laddered = eligible.some(i => i.mistakeType);
     this.queue = balanced && !laddered
       ? scheduler.drawBalanced(eligible, size, item => data.lessonPart(item.atom))

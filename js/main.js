@@ -8,7 +8,7 @@ import * as speech from './speech.js';
 import * as audio from './audio.js';
 import { el, clear, speakerButton, FLAGS, matchGridKeys, PLAY_SVG } from './dom.js';
 import { Session, itemsForThemes, itemsForMistakes, itemsForReview, REVIEW_MIN } from './session.js';
-import { supportedFor, LISTEN_TYPES, KINDS, typesForKinds } from './types/index.js';
+import { supportedFor, supportsAny, LISTEN_TYPES, KINDS, typesForKinds } from './types/index.js';
 import { MatchRound } from './matchRound.js';
 import * as flashcards from './flashcards.js';
 import { flashcardNode, faceText, setFlipped } from './flashcardView.js';
@@ -565,6 +565,30 @@ function startPractice(themeIds, kinds = enabledKinds()) {
     case 'listen': return startListenMode(themeIds);
     case 'speak': return startSpeakMode(themeIds);
     default: return startLesson(themeIds, { kinds });
+  }
+}
+
+/** Wacht tot de browser het scherm opnieuw getekend heeft. */
+const nextPaint = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve)));
+
+/**
+ * ¡Vamos! rechtsonder. Een les opstellen houdt het script even bezig; zonder
+ * de draaier eerst te tekenen, lijkt de tik niets te doen.
+ */
+async function startFromFab() {
+  const btn = $('#btn-start');
+  if (btn.classList.contains('is-loading')) return;
+  // Geluid en stem nog binnen de tik wekken: na het wachten telt die niet altijd meer.
+  audio.arm();
+  speech.arm();
+  btn.classList.add('is-loading');
+  btn.setAttribute('aria-busy', 'true');
+  try {
+    await nextPaint();
+    await startPractice(practiceThemes());
+  } finally {
+    btn.classList.remove('is-loading');
+    btn.removeAttribute('aria-busy');
   }
 }
 
@@ -1632,7 +1656,7 @@ function itemsForListening(themeIds) {
     ? data.itemsFor(themeIds.flatMap(id => data.atomsForTheme(id)))
     : data.itemsFor(data.allAtoms().filter(a => a.kind === 'sentence' || a.kind === 'dialogue'));
   const seen = new Set();
-  return base.filter(i => !seen.has(i.key) && seen.add(i.key) && supportedFor(i, listenEnv).length > 0);
+  return base.filter(i => !seen.has(i.key) && seen.add(i.key) && supportsAny(i, listenEnv));
 }
 
 async function startListenMode(themeIds = [...selected]) {
@@ -1777,7 +1801,7 @@ function applyMotionPreference() {
 /* ------------------------------------------------------------------ */
 
 function wire() {
-  $('#btn-start').addEventListener('click', () => startPractice(practiceThemes()));
+  $('#btn-start').addEventListener('click', startFromFab);
   for (const tab of document.querySelectorAll('.tab')) {
     tab.addEventListener('click', () => {
       // Nog eens op het actieve tabblad: terug naar boven.

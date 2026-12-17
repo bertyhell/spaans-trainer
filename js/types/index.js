@@ -252,6 +252,12 @@ export function supportedFor(item, env) {
   return TYPES.filter(t => fits(t, item, env));
 }
 
+/** Past er minstens één vorm? Stopt bij de eerste: over duizenden items is
+ *  elke vorm afgaan (supportedFor) seconden werk, waar dit er een fractie van is. */
+export function supportsAny(item, env) {
+  return TYPES.some(t => fits(t, item, env));
+}
+
 /**
  * Kiest een vorm voor dit item.
  * @param recent  laatst gebruikte vorm-id's; vermijdt drie keer hetzelfde.

@@ -1251,6 +1251,19 @@ body:not(.on-tab) .home-header, body:not(.on-tab) .tabbar { display: none; }
 .fab:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 0, .14), 0 4px 12px color-mix(in srgb, var(--brand) 45%, transparent); }
 .fab:disabled { background: var(--line); color: var(--ink-soft); box-shadow: none; cursor: not-allowed; }
 .fab:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+/* Meteen zichtbaar dat de les eraan komt: het opstellen duurt even. Een
+ * draaiende transform loopt op de compositor, dus ook terwijl het script bezig is. */
+.fab { position: relative; }
+.fab.is-loading { cursor: progress; color: color-mix(in srgb, var(--brand-ink) 35%, transparent); }
+.fab.is-loading::after {
+  content: ''; position: absolute; inset: 6px; border-radius: 50%;
+  border: 4px solid color-mix(in srgb, var(--brand-ink) 18%, transparent);
+  border-top-color: var(--brand-ink);
+  animation: say-spin .8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fab.is-loading::after { animation-duration: 2.4s; }
+}
 
 /* ---------------------------------------------------------------- */
 /* Oefenen                                                           */
