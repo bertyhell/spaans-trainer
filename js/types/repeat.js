@@ -47,6 +47,9 @@ export default {
   id: 'repeat',
   label: 'Zeg het na',
 
+  // Zoals voice.say het straks zegt: de tekst zoals hij is, op 0,9.
+  speaks: item => ({ text: sayText(item.atom), raw: true }),
+
   supports(item, env) {
     return Boolean(env.speakMode) && item.direction === 'say' && sayText(item.atom) != null;
   },

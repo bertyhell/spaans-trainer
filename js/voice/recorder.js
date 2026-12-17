@@ -5,6 +5,8 @@
  * de kamer, gemeten in het eerste kwartseconde. Zo werkt het met en zonder
  * achtergrondlawaai, zonder model. */
 
+import { micOn, micOff } from './index.js';
+
 const AC = globalThis.AudioContext ?? globalThis.webkitAudioContext;
 
 const FRAME_MS = 20;
@@ -67,6 +69,11 @@ async function to16k(samples, rate) {
 export function record({ onLevel = null } = {}) {
   let stopNow = null;
   let started;
+  // De app zwijgt zolang de microfoon open staat, en spreekt weer zodra hij dicht is
+  // (niet pas na het omrekenen: "Luister" midden in een opname moet meteen klinken).
+  micOn();
+  let open = true;
+  const close = () => { if (open) { open = false; micOff(); } };
   const start = new Promise(r => { started = r; });
   const done = (async () => {
     let stream;
@@ -97,7 +104,7 @@ export function record({ onLevel = null } = {}) {
 
     const result = new Promise(resolve => {
       const finish = () => resolve();
-      stopNow = () => { manual = true; finish(); };
+      stopNow = () => { manual = true; close(); finish(); };
       const onSamples = data => {
         chunks.push(data);
         total += data.length;
@@ -149,6 +156,7 @@ export function record({ onLevel = null } = {}) {
     });
 
     const outcome = await result;
+    close();
     stream.getTracks().forEach(t => t.stop());
     ctx.close().catch(() => {});
     // Zelf gestopt terwijl de meter niets zag (een stille microfoon): alles na het ijken telt.
@@ -164,6 +172,6 @@ export function record({ onLevel = null } = {}) {
     const to = Math.max(from + 1, all.length - Math.round((tail * rate) / 1000));
     return to16k(all.subarray(from, to), rate);
   })();
-  done.catch(() => {});
+  done.finally(close).catch(() => {});
   return { start, done, stop: () => stopNow?.() };
 }

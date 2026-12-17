@@ -62,10 +62,9 @@ export function readAloud(text, speech) {
   const button = el('span', { class: 'read-controls' }, restart, back, main);
 
   let shown = -1;
-  function show({ current, generating, waiting, paused, done }) {
+  function show({ current, waiting, paused, done }) {
     parts.forEach(({ node }, i) => {
       node.classList.toggle('is-playing', i === current && !waiting);
-      node.classList.toggle('is-generating', i === generating && (i !== current || waiting));
     });
     const state = done ? 'idle' : paused ? 'paused' : waiting ? 'waiting' : 'playing';
     main.dataset.state = state;

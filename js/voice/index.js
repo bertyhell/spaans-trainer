@@ -114,6 +114,23 @@ export function stop() {
   current = null;
 }
 
+/* Staat er een microfoon open (Whisper of de herkenning van de browser), dan
+ * zwijgt de app: anders neemt ze zichzelf op, en dat hoor je niet graag terug.
+ * Een teller, geen vlag: twee microfoons tegelijk mogen elkaar niet ontgrendelen. */
+let micsOpen = 0;
+const onMic = new Set();
+/** Luistert er nu een microfoon? */
+export const listening = () => micsOpen > 0;
+/** De microfoon gaat open: alles wat klinkt stopt, en er begint niets meer. */
+export function micOn() {
+  micsOpen++;
+  stop();
+  onMic.forEach(fn => fn());
+}
+export function micOff() { micsOpen = Math.max(0, micsOpen - 1); }
+/** Wat er nog moet stoppen als de microfoon opengaat (bv. de stem van de browser). */
+export const whenMicOn = fn => { onMic.add(fn); };
+
 /** Het geluid even stilzetten, midden in een zin, en weer verder. */
 export function pause() { if (ctx?.state === 'running') ctx.suspend().catch(() => {}); }
 export function resume() { if (ctx?.state === 'suspended') ctx.resume().catch(() => {}); }
@@ -121,6 +138,7 @@ export function resume() { if (ctx?.state === 'suspended') ctx.resume().catch(()
 /** Speelt een buffer af; lost op wanneer hij gedaan is (of gestopt). */
 function play(samples, sampleRate) {
   stop();
+  if (listening()) return Promise.resolve();
   const c = audioContext();
   const buf = c.createBuffer(1, samples.length, sampleRate);
   // Even luid als de rest van de app: de piek op 0,9.

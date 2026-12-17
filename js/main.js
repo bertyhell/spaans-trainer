@@ -683,6 +683,27 @@ function nextQuestion(type = null) {
   renderLessonProgress();
 
   setTimeout(() => instance.focus?.(), 60);
+  prefetchNext();
+}
+
+/* De stem van het toestel heeft even nodig om een zin te maken. Dat gebeurt
+ * nu al voor de volgende vraag, terwijl je met deze bezig bent: dan klinkt
+ * die meteen. Pas na het eigen geluid van deze vraag (autoplay), want de stem
+ * maakt één zin tegelijk. */
+const PREFETCH_DELAY = 700;
+let prefetchTimer = null;
+function prefetchNext() {
+  clearTimeout(prefetchTimer);
+  const mine = session;
+  prefetchTimer = setTimeout(() => {
+    if (session !== mine || !speech.usesNeural()) return;
+    const next = session.upcoming();
+    if (!next) return;
+    const what = next.type ? next.type.speaks?.(next.item) : next.item.atom.es;
+    if (!what) return;
+    if (typeof what === 'string') speech.prefetch(what);
+    else speech.prefetch(what.text, { raw: what.raw });
+  }, PREFETCH_DELAY);
 }
 
 const updateCounter = () => {
@@ -706,6 +727,7 @@ function showIntro() {
   updateCounter();
   renderLessonProgress();
   setTimeout(() => btn.focus(), 60);
+  prefetchNext();
 }
 
 // Eén segment per vraag: groen = juist, geel = bijna, rood = fout, oranje = overgeslagen,
@@ -780,6 +802,11 @@ function showFeedback(result) {
   const note = $('#feedback-note');
   note.textContent = result.note ?? '';
   note.hidden = !result.note;
+
+  // De vertaling van een zin die je hoorde (luister en bouw, dictee): pas na het antwoord.
+  const translation = $('#feedback-translation');
+  translation.textContent = result.translation ?? '';
+  translation.hidden = !result.translation;
 
   const speaking = Boolean(session.env.speakMode);
   const explain = $('#feedback-explain');
@@ -1841,10 +1868,13 @@ function wire() {
   $('#btn-report').addEventListener('click', async () => {
     if (!session?.current) return;
     const id = session.current.atomId;
+    // Wat je intypte, staat er al: dan zie je bij het nakijken meteen wat er niet aanvaard werd.
+    const given = session.results.findLast(r => r.index === session.index)?.given;
+    const typed = typeof given === 'string' && given.trim() ? `Mijn antwoord: ${given.trim()}` : '';
     const reason = await ask({
       title: 'Fout in deze oefening melden',
       text: 'Wat is er mis? (mag leeg blijven)',
-      input: storage.getReportReason(id), ok: 'Melden',
+      input: storage.getReportReason(id) || typed, ok: 'Melden',
     });
     if (reason === null) return;
     storage.report(id);

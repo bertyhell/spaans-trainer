@@ -15,6 +15,9 @@ export const listenType = {
   id: 'listenType',
   label: 'Luister en typ',
 
+  // Wat deze vorm meteen uitspreekt: de les laat het een vraag vooraf al maken.
+  speaks: item => item.atom.es,
+
   supports(item, { speech }) {
     // Een woord herkennen dat je hoort is de es→nl-kant, niet zelf produceren.
     return item.atom.kind === 'vocab' && item.direction === 'es2nl' && speech.available();
@@ -59,6 +62,9 @@ export const listenType = {
 export const listenChoose = {
   id: 'listenChoose',
   label: 'Luister en kies',
+
+  // Wat deze vorm meteen uitspreekt: de les laat het een vraag vooraf al maken.
+  speaks: item => item.atom.es,
 
   supports(item, { speech }) {
     return item.atom.kind === 'vocab' && item.direction === 'es2nl'

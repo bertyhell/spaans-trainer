@@ -117,10 +117,10 @@ h1.brand { display: flex; align-items: center; gap: 8px; }
 
 .content { flex: 1; padding: var(--pad); padding-bottom: 0; }
 .content--center { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-.content--question { display: flex; flex-direction: column; }
+.content--question { display: flex; flex-direction: column; padding-bottom: var(--gap); }
 .content--question > .question { flex: 1; }
 /* "Ik kan nu niet luisteren" staat onderaan, net boven de actiebalk. */
-.question .cant-listen { margin: auto auto var(--gap); text-align: center; }
+.question .cant-listen { margin: auto auto 0; text-align: center; }
 
 .lede { margin: 0 0 var(--gap); color: var(--ink-soft); }
 .mistakes-chip { width: 100%; margin: 0 0 var(--gap); }
@@ -302,11 +302,6 @@ button, button * { user-select: none; -webkit-user-select: none; -webkit-touch-c
   background: color-mix(in srgb, var(--brand) 38%, transparent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 38%, transparent);
 }
-.say-part.is-generating {
-  text-decoration: underline wavy var(--brand); text-decoration-thickness: 1.5px; text-underline-offset: 4px;
-  animation: say-making 1.2s ease-in-out infinite;
-}
-@keyframes say-making { 50% { text-decoration-color: transparent; } }
 .read-controls { display: flex; align-items: center; gap: 6px; flex: none; }
 .read-ctl { position: relative; display: inline-grid; place-items: center; color: var(--ink); padding: 0; }
 .read-ctl-icon { display: grid; place-items: center; }
@@ -322,7 +317,6 @@ button, button * { user-select: none; -webkit-user-select: none; -webkit-touch-c
 }
 @keyframes say-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .say-part.is-generating { animation: none; }
   .read-aloud[data-state="waiting"]::after { animation-duration: 2.4s; }
 }
 .dialogue-line { margin: 0; line-height: 1.6; }
@@ -375,6 +369,13 @@ button, button * { user-select: none; -webkit-user-select: none; -webkit-touch-c
 .answer-input.is-almost, .gap-input.is-almost, .conj-input.is-almost { border-color: var(--almost); background: var(--almost-bg); }
 
 textarea.answer-input { padding: 10px 14px; resize: vertical; font: inherit; font-size: 1.1rem; line-height: 1.4; }
+textarea.answer-input[hidden] { display: none; }
+/* Dictee na het nakijken: elk getypt woord in de kleur van zijn oordeel. */
+.dictation-marked { margin: 0; padding: 10px 14px; font-size: 1.1rem; line-height: 1.9; white-space: normal; height: auto; }
+.dict-word { padding: 1px 4px; border-radius: 5px; font-weight: 700; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.dict-word--ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
+.dict-word--wrong { color: var(--no); background: color-mix(in srgb, var(--no) 14%, transparent); text-decoration: line-through; text-decoration-thickness: 2px; }
+.dict-word--accent { color: var(--almost); background: color-mix(in srgb, var(--almost) 16%, transparent); }
 
 .input-wrap { position: relative; }
 
@@ -483,6 +484,21 @@ textarea.answer-input { padding: 10px 14px; resize: vertical; font: inherit; fon
   cursor: pointer; box-shadow: var(--shadow);
 }
 .tile.is-used { opacity: .25; box-shadow: none; }
+/* Slepen (js/types/wordBank.js): de tegels zelf scrollen niet, anders breekt
+ * de browser het slepen af om de pagina te verschuiven. */
+.wordbank-answer .tile, .wordbank-bank .tile {
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.tile--ghost {
+  position: fixed; left: 0; top: 0; z-index: 60; margin: 0;
+  pointer-events: none; cursor: grabbing;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .22); opacity: .95;
+}
+.tile-gap {
+  flex: none; border: 2px dashed var(--brand); border-radius: 10px;
+  background: color-mix(in srgb, var(--brand) 12%, transparent);
+}
+.is-dragging, .is-dragging .tile { cursor: grabbing; }
 .tile--placed { border-color: var(--brand); }
 
 /* Zoek de fout: de zin als rij aantikbare woorden */
@@ -744,6 +760,7 @@ textarea.answer-input { padding: 10px 14px; resize: vertical; font: inherit; fon
 .actionbar--almost .feedback-icon, .actionbar--almost .feedback-title, .actionbar--almost .feedback-note { color: var(--almost); }
 .feedback-title { font-size: 1.05rem; }
 .feedback-answer { margin: 6px 0 0; font-weight: 700; }
+.feedback-translation { margin: 4px 0 0; font-size: .95rem; }
 .feedback-note { margin: 4px 0 0; font-size: .9rem; }
 .feedback-explain { margin: 4px 0 0; font-size: .88rem; color: var(--ink-soft); }
 .feedback-hints { margin: 6px 0 0; display: grid; gap: 4px; }

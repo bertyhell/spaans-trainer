@@ -47,6 +47,14 @@ export const MATCH_CLOSE = 0.5;
  *  enkel inhoudswoord (twee lettergrepen of meer) missen, bijna hoogstens één. */
 export const PASS = 0.8;
 export const ALMOST = 0.6;
+/** Een lange zin naziggen is ook een geheugentest: vanaf LONG_SENTENCE woorden
+ *  mag tot LONG_TOLERANCE van de woorden fout zijn en is de zin toch geslaagd
+ *  (als bijna). Een korte zin moet helemaal lukken. */
+export const LONG_SENTENCE = 6;
+export const LONG_TOLERANCE = 0.3;
+
+/** Mag een zin van `total` woorden met `wrong` foute woorden nog slagen? */
+export const forgivable = (wrong, total) => total >= LONG_SENTENCE && wrong <= total * LONG_TOLERANCE + 1e-9;
 
 /* Klanken die we niet uit elkaar houden. Eén teken per klank. */
 const SIMPLE = {
@@ -180,11 +188,14 @@ function judgeOnce(text, heard, evidence) {
   const score = total ? got / total : 0;
   const missedContent = out.filter(w => w.state === 'miss' && w.weight >= 2).length;
   const missedAny = out.some(w => w.state === 'miss');
+  // Per woord, niet naar lettergrepen: een bijna-woord telt als een half fout woord.
+  const wrongWords = out.reduce((n, w) => n + (w.state === 'miss' ? 1 : w.state === 'close' ? 0.5 : 0), 0);
   // Niets gehoord is nooit juist, hoe waarschijnlijk de zin ook is. Elk woord
   // minstens bijna (een los woord dat net niet helemaal lukte) is bijna.
   const verdict = !heard?.trim() ? 'wrong'
     : score >= PASS && !missedContent ? 'ok'
-    : (score >= ALMOST && missedContent <= 1) || (!missedAny && score >= 0.5) ? 'almost'
+    : (score >= ALMOST && missedContent <= 1) || (!missedAny && score >= 0.5)
+      || forgivable(wrongWords, out.length) ? 'almost'
     : 'wrong';
   return { verdict, score, words: out, heardIpa: heardIpa ? `[${heardIpa}]` : '' };
 }

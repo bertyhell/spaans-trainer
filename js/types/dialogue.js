@@ -31,6 +31,9 @@ export const dialogueMeaning = {
   id: 'dialogueMeaning',
   label: 'Wat zeggen ze?',
 
+  // Wat deze vorm meteen uitspreekt: de les laat het een vraag vooraf al maken.
+  speaks: item => item.atom.es,
+
   supports: item => item.atom.kind === 'dialogue' && dialogueLines(item.atom.text).length >= 4,
 
   render(item, root, ctx) {

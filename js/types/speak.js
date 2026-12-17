@@ -13,6 +13,7 @@ import { el, playIcon } from '../dom.js';
 import { checkAnswer, normalize, stripAccents, levenshtein, collapseRepeats } from '../check.js';
 import { numberWords } from '../numerals.js';
 import * as recognition from '../recognition.js';
+import { forgivable } from '../speakScore.js';
 
 const usable = env => recognition.supported() && !env.noSpeaking;
 
@@ -117,6 +118,9 @@ export const speakSentence = {
   id: 'speakSentence',
   label: 'Zeg het na',
 
+  // Wat deze vorm meteen uitspreekt: de les laat het een vraag vooraf al maken.
+  speaks: item => item.atom.es,
+
   supports(item, env) {
     const a = item.atom;
     return usable(env) && (a.kind === 'dialogue' || a.kind === 'sentence')
@@ -144,7 +148,9 @@ export const speakSentence = {
         const best = heard.map(h => ({ h, score: sentenceScore(atom.es, h) })).sort((x, y) => y.score - x.score)[0];
         if (!best) return { correct: false, expected: atom.es, given: '', note: null };
         if (best.score >= FULL) return { correct: true, expected: atom.es, given: best.h, note: null };
-        if (best.score >= ALMOST) {
+        // Een lange zin mag een paar foute woorden hebben (zie speakScore.forgivable).
+        const total = spokenWords(atom.es).length;
+        if (best.score >= ALMOST || forgivable(Math.round((1 - best.score) * total), total)) {
           return { correct: true, almost: true, expected: atom.es, given: best.h,
             note: `¡Casi! Ik hoorde: „${best.h}”` };
         }

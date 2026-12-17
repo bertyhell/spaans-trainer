@@ -5,6 +5,8 @@
  * "Spreken" bij de soorten oefeningen standaard uit en vink je het zelf aan.
  * Zonder ondersteuning of zonder toestemming verdwijnen de spreekoefeningen gewoon. */
 
+import { micOn, micOff } from './voice/index.js';
+
 const Recognition = globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition ?? null;
 
 /** Kan deze browser luisteren? */
@@ -18,6 +20,10 @@ export const supported = () => Boolean(Recognition);
  */
 export function listen({ lang = 'es-ES', alternatives = 5 } = {}) {
   const rec = new Recognition();
+  // Zolang de herkenner luistert, zegt de app niets (js/voice/index.js).
+  micOn();
+  let open = true;
+  const close = () => { if (open) { open = false; micOff(); } };
   rec.lang = lang;
   rec.interimResults = false;
   rec.maxAlternatives = alternatives;
@@ -32,8 +38,9 @@ export function listen({ lang = 'es-ES', alternatives = 5 } = {}) {
     rec.onerror = e => reject(e.error ?? 'error');
     rec.onend = () => (heard.length ? resolve(heard) : reject('no-speech'));
   });
+  done.finally(close).catch(() => {});
   try { rec.start(); } catch { /* al bezig: onend volgt vanzelf */ }
-  return { done, stop: () => { try { rec.stop(); } catch { /* al gestopt */ } } };
+  return { done, stop: () => { close(); try { rec.stop(); } catch { /* al gestopt */ } } };
 }
 
 /** Een foutcode in mensentaal. */

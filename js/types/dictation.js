@@ -38,6 +38,37 @@ export function wordDiff(given, expected) {
   return { missed, accents };
 }
 
+/**
+ * Per getypt woord of het klopt, zodat je fout in één oogopslag ziet.
+ * Dezelfde uitlijning als wordDiff, maar op wat je echt typte (met hoofdletters
+ * en leestekens), zodat de gekleurde zin er net zo uitziet als je hem schreef.
+ * @returns {{text: string, state: 'ok'|'accent'|'wrong'|null}[]} null: enkel leestekens
+ */
+export function markWords(given, expected) {
+  const typed = String(given ?? '').trim().split(/\s+/).filter(Boolean)
+    .map(text => ({ text, key: normalize(text).replace(/[."'«»()—–-]/g, '').trim() }));
+  const real = typed.filter(t => t.key);
+  const b = words(expected).map(w => w.replace(/[."'«»()—–-]/g, ''));
+  const same = (x, y) => stripAccents(x) === stripAccents(y);
+  const L = Array.from({ length: real.length + 1 }, () => new Array(b.length + 1).fill(0));
+  for (let i = real.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      L[i][j] = same(real[i].key, b[j]) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    }
+  }
+  const state = new Map();
+  let i = 0;
+  let j = 0;
+  while (i < real.length) {
+    if (j < b.length && same(real[i].key, b[j])) {
+      state.set(real[i], real[i].key === b[j] ? 'ok' : 'accent');
+      i++; j++;
+    } else if (j >= b.length || L[i + 1][j] >= L[i][j + 1]) { state.set(real[i], 'wrong'); i++; }
+    else j++;
+  }
+  return typed.map(t => ({ text: t.text, state: state.get(t) ?? null }));
+}
+
 function noteFor(given, expected) {
   const { missed, accents } = wordDiff(given, expected);
   const parts = [];
@@ -49,6 +80,9 @@ function noteFor(given, expected) {
 export default {
   id: 'dictation',
   label: 'Dictee',
+
+  // Wat deze vorm meteen uitspreekt: de les laat het een vraag vooraf al maken.
+  speaks: item => item.atom.es,
 
   supports(item, { speech }) {
     const a = item.atom;
@@ -79,12 +113,22 @@ export default {
       check() {
         const r = checkAnswer(input.value, [atom.es]);
         const note = r.correct && !r.almost ? null : noteFor(input.value, atom.es) ?? r.note;
-        return { ...r, note, given: input.value };
+        return { ...r, note, given: input.value, translation: atom.nl ?? null };
       },
       reveal({ correct, almost }) {
         input.disabled = true;
-        input.classList.add(almost ? 'is-almost' : correct ? 'is-correct' : 'is-wrong');
-        if (atom.nl) root.append(el('p', { class: 'q-hint' }, atom.nl));
+        // Wat je schreef, woord per woord gekleurd: groen juist, rood fout,
+        // geel enkel het accent. Wat je vergat, staat in de uitslag eronder.
+        const marked = el('p', {
+          class: `answer-input answer-input--long dictation-marked ${almost ? 'is-almost' : correct ? 'is-correct' : 'is-wrong'}`,
+          lang: 'es', 'aria-label': 'Wat je schreef, met de fouten aangeduid',
+        });
+        markWords(input.value, atom.es).forEach(({ text, state }, k) => {
+          if (k) marked.append(' ');
+          marked.append(state ? el('span', { class: `dict-word dict-word--${state}` }, text) : text);
+        });
+        input.hidden = true;
+        input.after(marked);
       },
     };
   },

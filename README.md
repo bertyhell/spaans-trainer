@@ -242,7 +242,9 @@ oordeelt de app niet op de herkende tekst alleen (`js/speakScore.js`):
 
 Een woord is goed (groen), bijna (oranje) of niet gehoord (rood). De zin is juist als
 minstens 80 % (gewogen naar lettergrepen) goed is en er geen inhoudswoord ontbreekt; bijna
-vanaf 60 % met hoogstens één gemist woord, of als elk woord minstens bijna is. Drie pogingen,
+vanaf 60 % met hoogstens één gemist woord, of als elk woord minstens bijna is. Een lange zin
+(6 woorden of meer) is ook geslaagd als bijna wanneer hoogstens 30 % van de woorden fout is
+(een bijna-woord telt half); een korte zin moet helemaal lukken. Drie pogingen,
 de beste telt; je hoort je eigen poging terug met *▶ Jouw poging*.
 
 Geijkt op nagemaakte leerders, 60 zinnen en 60 woorden per toestand: de stem zelf, de andere

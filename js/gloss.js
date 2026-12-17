@@ -112,9 +112,12 @@ function showPop(span, gloss) {
   const r = span.getBoundingClientRect();
   const w = pop.offsetWidth;
   const left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2));
-  const below = r.bottom + 8 + pop.offsetHeight < window.innerHeight;
+  // Liefst boven het woord: daar staat je vinger niet en de zin eronder blijft leesbaar.
+  // Enkel als er bovenaan geen plaats is (onder de kop), eronder.
+  const top = document.querySelector('.screen.is-active .topbar')?.getBoundingClientRect().bottom ?? 0;
+  const above = r.top - pop.offsetHeight - 6 >= Math.max(8, top);
   pop.style.left = `${left + window.scrollX}px`;
-  pop.style.top = `${(below ? r.bottom + 6 : r.top - pop.offsetHeight - 6) + window.scrollY}px`;
+  pop.style.top = `${(above ? r.top - pop.offsetHeight - 6 : r.bottom + 6) + window.scrollY}px`;
 }
 
 // Buiten de browser (de tests) is er geen document.

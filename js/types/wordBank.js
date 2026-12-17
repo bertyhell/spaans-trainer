@@ -1,5 +1,7 @@
 /* Bouw de zin met woordtegels — de klassieke Duolingo-beweging.
- * Tikken voegt een woord toe, nogmaals tikken haalt het weer weg.
+ * Tikken voegt een woord toe, nogmaals tikken haalt het weer weg. Slepen kan
+ * ook: een tegel naar een plek in de zin, binnen de zin verschuiven, of terug
+ * naar de woordbank.
  *
  * De tegels verraden de volgorde niet: geen hoofdletter op het eerste woord,
  * geen punt of vraagteken aan het laatste. En wie de zin al wat kent (doos 3
@@ -80,6 +82,9 @@ export const listenBuild = {
   id: 'listenBuild',
   label: 'Luister en bouw',
 
+  // Wat deze vorm meteen uitspreekt: de les laat het een vraag vooraf al maken.
+  speaks: item => item.atom.es,
+
   supports(item, { speech }) {
     const a = item.atom;
     return (a.kind === 'sentence' || a.kind === 'dialogue') && fitsBank(a) && speech.available();
@@ -122,7 +127,7 @@ function renderBank(item, root, ctx, { listen }) {
     function redraw(focusRow = null, focusAt = 0) {
       answerRow.replaceChildren(...chosen.map((t, i) =>
         el('button', {
-          class: 'tile tile--placed', type: 'button', lang: 'es',
+          class: 'tile tile--placed', type: 'button', lang: 'es', 'data-i': t.i,
           onclick: () => {
             chosen.splice(chosen.indexOf(t), 1);
             audio.tap();
@@ -133,7 +138,7 @@ function renderBank(item, root, ctx, { listen }) {
       bankRow.replaceChildren(...tiles.map((t, i) => {
         const used = chosen.includes(t);
         return el('button', {
-          class: `tile${used ? ' is-used' : ''}`, type: 'button', lang: 'es',
+          class: `tile${used ? ' is-used' : ''}`, type: 'button', lang: 'es', 'data-i': t.i,
           disabled: used,
           onclick: () => { chosen.push(t); audio.tap(); redraw(bankRow, i); },
         }, t.w);
@@ -195,6 +200,112 @@ function renderBank(item, root, ctx, { listen }) {
     }
     document.addEventListener('keydown', onKey);
 
+    /* Slepen. Pas na een paar pixels beweging: een gewone tik blijft een tik.
+     * Tijdens het slepen hangt er een kopie onder je vinger en toont een
+     * gestreepte plek in jouw zin waar de tegel terechtkomt. Loslaten boven de
+     * woordbank haalt een gelegde tegel weer weg. */
+    const DRAG_START = 6;
+    let drag = null;
+    let swallowClick = false;
+    const tileOf = node => tiles.find(t => String(t.i) === node.dataset.i);
+
+    function onDown(e) {
+      if (locked || drag || e.button > 0) return;
+      const node = e.target.closest('.tile');
+      if (!node || node.disabled || !node.dataset.i) return;
+      drag = { node, t: tileOf(node), id: e.pointerId, x: e.clientX, y: e.clientY, live: false };
+    }
+
+    function begin() {
+      const r = drag.node.getBoundingClientRect();
+      drag.live = true;
+      drag.dx = drag.x - r.left;
+      drag.dy = drag.y - r.top;
+      drag.ghost = drag.node.cloneNode(true);
+      drag.ghost.classList.add('tile--ghost');
+      drag.ghost.removeAttribute('data-i');
+      drag.ghost.style.width = `${r.width}px`;
+      document.body.append(drag.ghost);
+      drag.gap = el('span', { class: 'tile-gap', 'aria-hidden': 'true', style: `width:${r.width}px;height:${r.height}px` });
+      // Verbergen in plaats van weghalen: de aanraking blijft bij haar element.
+      if (answerRow.contains(drag.node)) {
+        answerRow.insertBefore(drag.gap, drag.node);
+        drag.node.hidden = true;
+      } else {
+        drag.node.classList.add('is-used');
+      }
+      root.classList.add('is-dragging');
+    }
+
+    function onMove(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (!answerRow.isConnected) { abort(); return; }
+      if (!drag.live) {
+        if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < DRAG_START) return;
+        begin();
+      }
+      e.preventDefault();
+      drag.ghost.style.transform = `translate(${e.clientX - drag.dx}px, ${e.clientY - drag.dy}px)`;
+      // Alles boven de woordbank is jouw zin.
+      if (e.clientY >= bankRow.getBoundingClientRect().top - 4) { drag.gap.remove(); return; }
+      const placed = [...answerRow.querySelectorAll('.tile')].filter(n => !n.hidden);
+      let before = null;
+      for (const n of placed) {
+        const r = n.getBoundingClientRect();
+        // Een regel hoger, of op dezelfde regel links van het midden: ervoor.
+        if (e.clientY < r.top || (e.clientY <= r.bottom && e.clientX < r.left + r.width / 2)) { before = n; break; }
+      }
+      if (before) { if (drag.gap.nextElementSibling !== before) answerRow.insertBefore(drag.gap, before); }
+      else if (answerRow.lastElementChild !== drag.gap) answerRow.append(drag.gap);
+    }
+
+    function onUp(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      const d = drag;
+      drag = null;
+      if (!d.live) return;   // een tik: de klik doet de rest
+      swallowClick = true;
+      setTimeout(() => { swallowClick = false; }, 0);
+      d.ghost.remove();
+      root.classList.remove('is-dragging');
+      const from = chosen.indexOf(d.t);
+      if (from >= 0) chosen.splice(from, 1);
+      if (d.gap.isConnected) {
+        const kids = [...answerRow.children];
+        const at = kids.slice(0, kids.indexOf(d.gap)).filter(n => n !== d.node && n.matches('.tile')).length;
+        chosen.splice(at, 0, d.t);
+      }
+      audio.tap();
+      redraw();
+    }
+
+    function abort() {
+      const d = drag;
+      drag = null;
+      if (!d?.live) return;
+      d.ghost.remove();
+      root.classList.remove('is-dragging');
+      if (answerRow.isConnected) redraw();
+    }
+
+    answerRow.addEventListener('pointerdown', onDown);
+    bankRow.addEventListener('pointerdown', onDown);
+    const onCancel = e => { if (drag && e.pointerId === drag.id) abort(); };
+    function cleanup() {
+      if (answerRow.isConnected) return;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      window.removeEventListener('pointerdown', cleanup, true);
+    }
+    window.addEventListener('pointermove', onMove, { passive: false });
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+    // Opruimen zodra deze vraag weg is (zoals onKey hierboven).
+    window.addEventListener('pointerdown', cleanup, true);
+    // Na het slepen komt er soms nog een klik: die mag geen tegel verleggen.
+    root.addEventListener('click', e => { if (swallowClick) { e.stopPropagation(); e.preventDefault(); } }, true);
+
     const built = () => chosen.map(t => t.w).join(' ');
 
     return {
@@ -206,7 +317,7 @@ function renderBank(item, root, ctx, { listen }) {
         const r = checkAnswer(built(), [atom.es, ...(atom.esAlt ?? [])], { rejectNear: [built()] });
         const used = chosen.filter(t => extra.includes(t.w) && !words.includes(t.w)).map(t => t.w);
         const note = !r.correct && used.length ? `${used.join(', ')} hoorde${used.length > 1 ? 'n' : ''} er niet bij.` : r.note;
-        return { ...r, note, given: built() };
+        return { ...r, note, given: built(), translation: listen ? atom.nl ?? null : null };
       },
       reveal({ correct }) {
         locked = true;
@@ -214,7 +325,6 @@ function renderBank(item, root, ctx, { listen }) {
         [...answerRow.children, ...bankRow.children].forEach(b => { b.disabled = true; });
         const sb = speakerButton(atom.es, ctx.speech);
         if (sb) answerRow.after(el('div', { class: 'wordbank-play' }, sb));
-        if (listen && atom.nl) root.append(el('p', { class: 'q-hint' }, atom.nl));
       },
     };
 }

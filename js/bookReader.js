@@ -132,14 +132,15 @@ function addPart(parent, sentence) {
 function renderNav() {
   const nav = $('#reader-nav');
   const last = chapter === text.chapters.length - 1;
-  nav.replaceChildren(
+  // replaceChildren maakt van null de tekst "null": eerst de lege plaatsen eruit.
+  nav.replaceChildren(...[
     chapter > 0 ? el('button', {
       class: 'btn btn--ghost', type: 'button', onclick: () => showChapter(chapter - 1),
     }, '← Vorig hoofdstuk') : null,
     last ? el('p', { class: 'reader-end' }, 'Fin — het einde van het boek.') : el('button', {
       class: 'btn btn--primary', type: 'button', onclick: () => showChapter(chapter + 1),
     }, 'Volgend hoofdstuk →'),
-  );
+  ].filter(Boolean));
 }
 
 /* ------------------------------------------------------------------ */
@@ -191,10 +192,9 @@ function startAt(i) {
   player.play(i);
 }
 
-function onPlayer({ current, generating, waiting, paused, done }) {
+function onPlayer({ current, waiting, paused, done }) {
   parts.forEach(({ node }, i) => {
     node.classList.toggle('is-playing', i === current && !waiting);
-    node.classList.toggle('is-generating', i === generating && (i !== current || waiting));
   });
   if (current >= 0 && current !== mark) {
     mark = current;

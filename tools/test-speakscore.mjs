@@ -43,6 +43,10 @@ t('verhaspeld verstaan, sterk bewijs: juist', judge('Asistió a clase.', '¡Asei
 t('één inhoudswoord gemist: bijna', judge('Bastante bien. Hay que practicar todos los días.', 'Bastante bien. Hay que caminar todos los días.', [5, 4, 3, 3, -2, 4, 3, 5]).verdict, 'almost');
 t('los woord dat bijna lukte: bijna', judge('pobre', 'Dónde', [1.2]).verdict, 'almost');
 t('los woord dat niet lukte: fout', judge('pobre', 'Gracias', [-0.5]).verdict, 'wrong');
+t('lange zin, twee van acht woorden gemist: toch geslaagd', judge('Mañana vamos a la playa con mis amigos.', 'Mañana vamos a la playa con', [5, 4, 3, 3, 4, 3, -2, -3]).verdict, 'almost');
+t('lange zin, twee inhoudswoorden gemist: geslaagd', judge('Mañana vamos a la playa con mis amigos.', 'Mañana vamos a la con mis', [5, 4, 3, 3, -2, 3, 3, -3]).verdict, 'almost');
+t('lange zin, drie van acht woorden gemist: fout', judge('Mañana vamos a la playa con mis amigos.', 'Mañana vamos a la mis', [5, 4, 3, 3, -2, -1, 3, -3]).verdict, 'wrong');
+t('korte zin, één woord gemist: fout', judge('Me gusta el chocolate.', 'Me gusta el', [4, 4, 3, -2]).verdict, 'wrong');
 t('halve zin: fout', judge('Mañana vamos a la playa con mis amigos.', 'Mañana vamos a la', [5, 4, 3, 3, -1, -2, -1, -3]).verdict, 'wrong');
 
 /* --- tokens van Whisper aan woorden koppelen --- */

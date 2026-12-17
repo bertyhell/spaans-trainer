@@ -18,7 +18,7 @@ const data = await import('../js/data.js');
 const { describeForm, otherForms } = await import('../js/types/conjugation.js');
 const { checkAnswer } = await import('../js/check.js');
 const { pluralOf, formsOf } = await import('../js/types/agreement.js');
-const { wordDiff } = await import('../js/types/dictation.js');
+const { wordDiff, markWords } = await import('../js/types/dictation.js');
 const { corruptionsFor, corruptedWords, nounGenders } = await import('../js/types/spotError.js');
 const { scramble, puzzleWord, decoyLetter } = await import('../js/types/letterPuzzle.js');
 const { emojiDistractors } = await import('../js/types/emojiPick.js');
@@ -376,6 +376,34 @@ t('betekenis: voltooid deelwoord', /deelwoord van hablar/.test(glossFor('hablado
   const root = new URL('../js/', import.meta.url);
   const files = (await readdir(root, { recursive: true })).filter(f => f.endsWith('.js')).map(f => `./js/${f}`);
   t('alle scripts staan in sw.js', files.filter(f => !sw.includes(`'${f}'`)), []);
+}
+
+/* --- dictee: elk getypt woord gekleurd --- */
+t('dictee: per woord juist, fout of accent',
+  markWords('Vivimos en una bieja cása', 'Vivimos en una vieja casa renovada.').map(w => w.state),
+  ['ok', 'ok', 'ok', 'wrong', 'accent']);
+t('dictee: hoofdletters en leestekens tellen niet, losse leestekens krijgen geen kleur',
+  markWords('¿Dónde está — la playa?', '¿Dónde está la playa?').map(w => w.state),
+  ['ok', 'ok', null, 'ok', 'ok']);
+t('dictee: een extra woord is fout', markWords('yo tengo un perro', 'Tengo un perro.').map(w => w.state), ['wrong', 'ok', 'ok', 'ok']);
+
+/* --- de volgende vraag vooraf: dezelfde vorm als straks --- */
+{
+  const { Session } = await import('../js/session.js');
+  const atoms = data.allAtoms().filter(a => a.kind === 'vocab').slice(0, 40);
+  const s = new Session({ items: data.itemsFor(atoms), size: 12, env: {}, intros: false });
+  let same = true;
+  let picks = 0;
+  while (!s.done) {
+    const early = s.upcoming();
+    s.chooseType();
+    picks++;
+    s.next();
+    if (early && !s.done && s.chooseType() !== early.type) same = false;
+    if (!s.done) { picks++; s.next(); }
+  }
+  t('vooraf gekozen vorm wordt de vorm van de volgende vraag', same, true);
+  t('vooraf kiezen telt niet dubbel mee als recente vorm', s.recentTypes.length, picks);
 }
 
 /* --- foutenles: eerst makkelijker, dan de vorm van de fout --- */

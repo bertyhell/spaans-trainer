@@ -73,7 +73,7 @@ export function arm() {
 }
 
 function browserSpeak(text, rate) {
-  if (!synth || !voice) return;
+  if (!synth || !voice || neural.listening()) return;
   synth.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.voice = voice;
@@ -157,7 +157,8 @@ export function speak(text, { rate = 0.9, slow = false } = {}) {
   cancelAutoplay();
   stopReel();
   played = true;
-  if (storage.get().settings.speech === false) return Promise.resolve();
+  // De microfoon staat open: de app zou zichzelf opnemen.
+  if (storage.get().settings.speech === false || neural.listening()) return Promise.resolve();
   // "el frigo(rífico)" of "sencillo/-a" hardop voorlezen klinkt nergens naar.
   let say = speakable(text);
   if (slow) { say = slowText(say); rate = Math.min(rate, SLOW_RATE); }
@@ -173,6 +174,20 @@ export function stop() {
   stopReel();
   synth?.cancel();
   neural.stop();
+}
+
+// Gaat de microfoon open, dan stopt alles wat klinkt of nog moet klinken.
+neural.whenMicOn(stop);
+
+/**
+ * Laat de stem van het toestel een tekst alvast maken, zonder af te spelen,
+ * zodat hij er meteen is wanneer de vraag komt (voice.synth onthoudt hem).
+ * De stem van de browser maakt niets vooraf: daar is er niets te winnen.
+ * @param raw  de tekst zoals hij is, niet eerst door speakable (voice.say direct)
+ */
+export function prefetch(text, { rate = 0.9, raw = false } = {}) {
+  if (!text || !usesNeural() || storage.get().settings.speech === false) return;
+  neural.synth(raw ? text : speakable(text), { rate }).catch(() => {});
 }
 
 /* ------------------------------------------------------------------ */

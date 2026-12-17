@@ -111,15 +111,39 @@ export class Session {
   chooseType(notTypeId = null) {
     const item = this.current;
     if (!item) return null;
+    // Al vooraf gekozen (upcoming), en het past nog: dan die.
+    const early = item.earlyType;
+    delete item.earlyType;
+    if (early && !notTypeId && fits(early, item, this.env)) {
+      this.recentTypes.push(early.id);
+      return early;
+    }
+    return this.pickFor(item, notTypeId);
+  }
+
+  /**
+   * De volgende vraag en haar vorm, al gekozen terwijl je de huidige maakt:
+   * zo kan de stem haar zin alvast maken. chooseType neemt die keuze dan over.
+   * @returns {{item, type}|null}  type is null bij een kennismakingskaart
+   */
+  upcoming() {
+    const item = this.queue[this.index + 1];
+    if (!item) return null;
+    if (item.intro) return { item, type: null };
+    item.earlyType ??= this.pickFor(item, null, { remember: false });
+    return item.earlyType ? { item, type: item.earlyType } : null;
+  }
+
+  pickFor(item, notTypeId = null, { remember = true } = {}) {
     const env = notTypeId ? { ...this.env, notTypes: [...(this.env.notTypes ?? []), notTypeId] } : this.env;
     const forced = item.forceTypeId && byId[item.forceTypeId];
     if (forced && fits(forced, item, env)) {
-      this.recentTypes.push(forced.id);
+      if (remember) this.recentTypes.push(forced.id);
       return forced;
     }
     const recent = item.retryOf ? [...this.recentTypes, item.retryOf.typeId] : this.recentTypes;
     const type = pickType(item, env, recent);
-    if (type) this.recentTypes.push(type.id);
+    if (type && remember) this.recentTypes.push(type.id);
     return type;
   }
 

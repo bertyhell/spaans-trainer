@@ -31,6 +31,8 @@ export function emojiDistractors(atom) {
 
 export default {
   id: 'emojiPick',
+  // Wat deze vorm meteen uitspreekt: de les laat het een vraag vooraf al maken.
+  speaks: item => item.atom.es,
   label: 'Welk plaatje?',
 
   supports(item) {
