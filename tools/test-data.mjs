@@ -293,6 +293,9 @@ t('prijs 1 euro', numerals.priceWords(1, 0).words, 'un euro');
   t('cijfers: datum', ['15/3', '15-03', '3/15'].map(x => numerals.isDigits(date, x)), [true, true, false]);
   t('verwarrende buren: 60 ↔ 70', numerals.confusables({ kind: 'number', value: 64, display: '64' }).includes('74'), true);
   t('verwarrende buren: nooit het antwoord zelf', numerals.confusables(time).includes('7:15'), false);
+  // 1 € kan geen euro omlaag, 95 cent geen 5 cent omhoog: toch drie verschillende buren.
+  const cheap = numerals.confusables({ kind: 'price', value: [1, 95], display: '1,95 €' });
+  t('verwarrende buren: 1,95 € heeft er drie, zonder zichzelf', [cheap.length, new Set(cheap).size, cheap.includes('1,95 €')], [3, 3, false]);
 }
 let badSample = 0;
 for (const a of data.allAtoms().filter(x => x.kind === 'numeral')) {

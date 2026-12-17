@@ -249,8 +249,10 @@ export function confusables(sample) {
       const fmt = (ee, cc) => (cc ? `${ee},${String(cc).padStart(2, '0')} €` : `${ee} €`);
       add(fmt(e, c ? 0 : 50));
       add(fmt(e + 10, c));
-      add(fmt(Math.max(1, e - 1), c));
-      add(fmt(e, (c + 5) % 100));
+      // Bij 1 € kan er geen euro af en bij 95 cent geen 5 cent bij: dan de andere kant op,
+      // anders valt een buur samen met de prijs zelf of met 1 € (en zijn er maar twee).
+      add(fmt(e > 1 ? e - 1 : e + 1, c));
+      add(fmt(e, c + 5 < 100 ? c + 5 : c - 5));
       break;
     }
   }
