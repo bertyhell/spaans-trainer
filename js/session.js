@@ -49,8 +49,10 @@ export function withIntros(queue, lead = INTRO_LEAD) {
 }
 
 export class Session {
-  /** @param balanced  evenveel vragen uit elk onderdeel (data.lessonPart) */
-  constructor({ items, size = 12, env, intros = true, balanced = false }) {
+  /** @param balanced  evenveel vragen uit elk onderdeel (data.lessonPart)
+   *  @param refill    te weinig items: begin opnieuw tot de les vol is. Enkel voor
+   *                   getallen, want daar is elke vraag een ander voorbeeld */
+  constructor({ items, size = 12, env, intros = true, balanced = false, refill = false }) {
     // Een eigen kopie: een les kan een vorm uitschakelen (bv. geen microfoon)
     // zonder dat de volgende les dat erft.
     this.env = { ...env };
@@ -62,6 +64,9 @@ export class Session {
     this.queue = balanced && !laddered
       ? scheduler.drawBalanced(eligible, size, item => data.lessonPart(item.atom))
       : scheduler.drawLesson(eligible, laddered ? Math.min(size, MISTAKE_WORDS) : size);
+    while (refill && eligible.length && this.queue.length < size) {
+      this.queue.push(...shuffle(eligible).slice(0, size - this.queue.length).map(i => ({ ...i, again: true })));
+    }
     this.questions = this.queue.length;   // zonder de herkansingen, kennismakingen en makkelijkere voorstappen
     if (laddered) this.queue = this.withEasierSteps(this.queue);
     if (intros && !env.forceType) this.queue = withIntros(this.queue);
@@ -192,8 +197,8 @@ export class Session {
       }
       if (!perAtom.some(p => p.atomId === item.atomId)) scheduler.record(item.key, result.correct);
     } else {
-      // Met een hint juist: gezien, maar de doos blijft staan.
-      scheduler.record(item.key, result.correct, { hold: Boolean(result.hinted) });
+      // Met een hint juist, of al eerder in deze les: gezien, maar de doos blijft staan.
+      scheduler.record(item.key, result.correct, { hold: Boolean(result.hinted || item.again) });
       // Alleen het lidwoord fout: de foutenlijst oefent dan het lidwoord, niet het schrijven.
       // Een uitspraak die nog niet lukt, hoort niet in de foutenlijst van de lessen.
       if (!this.env?.noMistakes) storage.recordAnswer(item.atomId, result, result.mistakeDirection ?? dir, result.mistakeType ?? type.id);

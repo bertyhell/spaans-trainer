@@ -92,6 +92,12 @@ export function grammarFor(atom) {
 export const isVerb = atom =>
   atom.kind === 'conjugation' || atom.kind === 'verbType' || (atom.kind === 'vocab' && atom.pos === 'verb');
 
+/** Zitten er in deze thema's enkel berekende getallen? Dan is het een getallenles. */
+export function isNumbers(themeIds) {
+  const atoms = themeIds.flatMap(atomsForTheme);
+  return atoms.length > 0 && atoms.every(a => a.kind === 'numeral');
+}
+
 /** Het werkwoord waar dit atoom over gaat, voor het tellen van unieke vormen. */
 const verbOf = atom => atom.verb ?? atom.es;
 
@@ -111,6 +117,8 @@ export function countForThemes(themeIds) {
   if (atoms.length && atoms.every(isVerb)) {
     return { count: new Set(atoms.map(verbOf)).size, noun: 'werkwoorden' };
   }
+  // Een getal is elke keer een ander: tel de soorten.
+  if (isNumbers(themeIds)) return { count: atoms.length, noun: 'soorten' };
   // Een toets of een reeks zinnen telt in oefeningen, niet in woorden.
   if (atoms.length && !atoms.some(a => a.kind === 'vocab')) {
     return { count: atoms.length, noun: atoms.length === 1 ? 'oefening' : 'oefeningen' };

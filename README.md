@@ -6,8 +6,7 @@ lessen met wisselende oefenvormen, en woorden die je fout hebt komen vaker terug
 Onderaan zitten drie tabbladen:
 
 - **Lessen** — de onderdelen van de cursus. Vink aan wat je wil en tik de gele ¡Vamos!-knop.
-- **Oefenen** — je fouten (alle, of enkel uit je selectie), alles door elkaar herhalen,
-  getallen zeggen en verstaan (zie *Getallen*), één
+- **Oefenen** — je fouten (alle, of enkel uit je selectie), alles door elkaar herhalen, één
   soort oefening (luisteren, schrijven, zinnen bouwen, spreken, koppelen, flashcards,
   meerkeuze), en welke soorten een ¡Vamos!-les gebruikt.
 - **Boeken** — zes Spaanse boeken uit het publiek domein om mee te lezen terwijl de stem
@@ -196,9 +195,10 @@ typefout — dat is een vergissing, geen slordigheid.
 
 ## Getallen
 
-*Oefenen → Getallen zeggen en verstaan* start een les met enkel getallen: tot 100 miljoen,
+De groep *Getallen* op het tabblad *Lessen*, net boven de werkwoorden: getallen tot 100 miljoen,
 prijzen in de supermarkt en van een huis, jaartallen, data, uren, bladzijden en aantallen, los
-of in een zin (`tools/content/numerals.mjs`). Ongeveer de helft van de vragen is **hardop
+of in een zin (`tools/content/numerals.mjs`). Vink je enkel getallen aan, of tik je er op ▶, dan
+start een getallenles met haar eigen mix, los van de soorten die op *Oefenen* aangevinkt staan. Ongeveer de helft van de vragen is **hardop
 zeggen**, want getallen schrijven doet ook een Spanjaard in cijfers (`NUMBERS_ENV` in
 `js/types/index.js`). De rest: luister en typ de cijfers, luister en schrijf voluit, schrijf
 voluit, lees en kies.

@@ -162,5 +162,24 @@ t('getallen tot in de tientallen miljoenen', biggest > 50e6 && biggest <= n.MAX_
   t('zonder microfoon blijven de andere over', pickType({ atom: atoms[0], key: 'x' }, { ...env, noSpeaking: true }).id !== 'numeralSpeak', true);
 }
 
+/* --- de groep Getallen op het tabblad Lessen --- */
+{
+  const tree = data.tree();
+  const at = tree.findIndex(g => g.id === 'g-getallen');
+  t('Getallen staat net boven de werkwoorden', tree[at + 1]?.id, 'g-ww-soort');
+  const themes = tree[at].themes.map(x => x.id);
+  t('elk getallenthema start de getallenles', themes.every(id => data.isNumbers([id])), true);
+  t('samen alle soorten, geen dubbel', themes.flatMap(id => data.atomsForTheme(id)).map(a => a.id).sort(), atoms.map(a => a.id).sort());
+  t('woorden erbij: een gewone les', [data.isNumbers([...themes, 'getallen']), data.isNumbers([])], [false, false]);
+
+  const { Session, itemsForThemes } = await import('../js/session.js');
+  const { getProgress } = await import('../js/storage.js');
+  const env = { ...NUMBERS_ENV, speech: { available: () => true } };
+  const session = new Session({ items: itemsForThemes(['getallen-prijs']), size: 12, env, refill: true });
+  t('een klein onderdeel vult toch een hele les', session.total, 12);
+  while (!session.done) { session.submit(session.chooseType(), { correct: true }); session.next(); }
+  t('herhaalde soorten klimmen maar één doos per les', data.atomsForTheme('getallen-prijs').every(a => getProgress(a.id).box <= 2), true);
+}
+
 console.log(`\n${pass}/${pass + fail} geslaagd\n`);
 process.exit(fail ? 1 : 0);

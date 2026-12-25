@@ -26,15 +26,15 @@ const numeral = (id, theme, gen, label, extra = {}) =>
 
 export default {
   atoms: [
-    numeral('0-15', 'getallen', 'number', 'Getallen 0 – 15', { min: 0, max: 15, grammarRef: 'gr.getallen' }),
-    numeral('16-30', 'getallen', 'number', 'Getallen 16 – 30', { min: 16, max: 30, grammarRef: 'gr.getallen' }),
-    numeral('31-99', 'getallen', 'number', 'Getallen 31 – 99', { min: 31, max: 99, grammarRef: 'gr.getallen' }),
-    numeral('100-999', 'getallen', 'number', 'Honderdtallen', { min: 100, max: 999, grammarRef: 'gr.getallen' }),
-    numeral('1000-plus', 'getallen', 'number', 'Duizendtallen', { min: 1000, max: 99999, grammarRef: 'gr.getallen' }),
-    numeral('100000-plus', 'getallen', 'number', 'Honderdduizendtallen', { min: 100000, max: 999999, grammarRef: 'gr.getallen-groot' }),
-    numeral('miljoenen', 'getallen', 'number', 'Miljoenen, tot 100 miljoen', { min: 1000000, max: 100000000, grammarRef: 'gr.getallen-groot' }),
-    numeral('jaartal', 'getallen', 'year', 'Jaartallen', { min: 1900, max: 2035, grammarRef: 'gr.getallen' }),
-    numeral('jaartal-oud', 'getallen', 'year', 'Jaartallen van vroeger', { min: 1100, max: 1899, grammarRef: 'gr.getallen' }),
+    numeral('0-15', 'getallen-los', 'number', 'Getallen 0 – 15', { min: 0, max: 15, grammarRef: 'gr.getallen' }),
+    numeral('16-30', 'getallen-los', 'number', 'Getallen 16 – 30', { min: 16, max: 30, grammarRef: 'gr.getallen' }),
+    numeral('31-99', 'getallen-los', 'number', 'Getallen 31 – 99', { min: 31, max: 99, grammarRef: 'gr.getallen' }),
+    numeral('100-999', 'getallen-los', 'number', 'Honderdtallen', { min: 100, max: 999, grammarRef: 'gr.getallen' }),
+    numeral('1000-plus', 'getallen-los', 'number', 'Duizendtallen', { min: 1000, max: 99999, grammarRef: 'gr.getallen' }),
+    numeral('100000-plus', 'getallen-los', 'number', 'Honderdduizendtallen', { min: 100000, max: 999999, grammarRef: 'gr.getallen-groot' }),
+    numeral('miljoenen', 'getallen-los', 'number', 'Miljoenen, tot 100 miljoen', { min: 1000000, max: 100000000, grammarRef: 'gr.getallen-groot' }),
+    numeral('jaartal', 'getallen-jaar', 'year', 'Jaartallen', { min: 1900, max: 2035, grammarRef: 'gr.getallen' }),
+    numeral('jaartal-oud', 'getallen-jaar', 'year', 'Jaartallen van vroeger', { min: 1100, max: 1899, grammarRef: 'gr.getallen' }),
     numeral('uur-heel-half', 'tijd-en-uur', 'time', 'Het uur: heel en half', { minutes: [0, 30], grammarRef: 'gr.uur' }),
     numeral('uur-kwartier', 'tijd-en-uur', 'time', 'Het uur: kwart over en kwart voor', { minutes: [15, 45], grammarRef: 'gr.uur' }),
     numeral('uur-minuten', 'tijd-en-uur', 'time', 'Het uur: minuten', { minutes: [5, 10, 20, 25, 35, 40, 50, 55], grammarRef: 'gr.uur' }),
@@ -42,20 +42,20 @@ export default {
     numeral('prijs', 'winkelen', 'price', 'Prijzen', { min: 1, max: 99, grammarRef: 'gr.prijs' }),
 
     /* ---------------- in een zin ---------------- */
-    numeral('pagina', 'getallen', 'number', 'Bladzijden in een boek', { grammarRef: 'gr.getallen', min: 2, max: 900, sentences: [
+    numeral('pagina', 'getallen-zin', 'number', 'Bladzijden in een boek', { grammarRef: 'gr.getallen', min: 2, max: 900, sentences: [
       { es: 'Abrid el libro por la página {n}.', nl: 'Open het boek op bladzijde {n}.' },
       { es: 'Estoy en la página {n} de la novela.', nl: 'Ik zit op bladzijde {n} van de roman.' },
       { es: 'El ejercicio está en la página {n}.', nl: 'De oefening staat op bladzijde {n}.' },
       { es: 'El libro tiene {n} páginas.', nl: 'Het boek telt {n} bladzijden.', noun: 'f', min: 102 },
       { es: 'He leído {n} páginas este fin de semana.', nl: 'Ik heb dit weekend {n} bladzijden gelezen.', noun: 'f', min: 20, max: 300 },
     ] }),
-    numeral('nummer', 'getallen', 'number', 'Huisnummer, kamer, bus', { grammarRef: 'gr.getallen', sentences: [
+    numeral('nummer', 'getallen-zin', 'number', 'Huisnummer, kamer, bus', { grammarRef: 'gr.getallen', sentences: [
       { es: 'Vivo en la calle Mayor, número {n}.', nl: 'Ik woon in de Calle Mayor, nummer {n}.', min: 1, max: 250 },
       { es: 'Su habitación es la {n}.', nl: 'Uw kamer is nummer {n}.', min: 101, max: 899 },
       { es: 'Tienes que coger el autobús {n}.', nl: 'Je moet bus {n} nemen.', min: 2, max: 180 },
       { es: 'Ahora atienden al número {n}.', nl: 'Nu is nummer {n} aan de beurt.', min: 2, max: 99 },
     ] }),
-    numeral('aantal', 'getallen', 'number', 'Hoeveel? In een zin', { grammarRef: 'gr.getallen', sentences: [
+    numeral('aantal', 'getallen-zin', 'number', 'Hoeveel? In een zin', { grammarRef: 'gr.getallen', sentences: [
       { es: 'En mi clase hay {n} alumnos.', nl: 'In mijn klas zitten {n} leerlingen.', noun: 'm', min: 12, max: 35 },
       { es: 'Mi abuelo tiene {n} años.', nl: 'Mijn grootvader is {n} jaar.', noun: 'm', min: 61, max: 99 },
       { es: 'Quiero {n} gramos de jamón, por favor.', nl: 'Ik wil {n} gram ham, alstublieft.', noun: 'm', min: 100, max: 750, step: 50 },
@@ -66,7 +66,7 @@ export default {
       { es: 'Han invitado a {n} personas a la boda.', nl: 'Ze hebben {n} mensen uitgenodigd op het huwelijk.', noun: 'f', min: 40, max: 400 },
       { es: 'La tienda vende {n} botellas al mes.', nl: 'De winkel verkoopt {n} flessen per maand.', noun: 'f', min: 200, max: 999 },
     ] }),
-    numeral('aantal-groot', 'getallen', 'number', 'Grote aantallen in een zin', { grammarRef: 'gr.getallen-groot', sentences: [
+    numeral('aantal-groot', 'getallen-zin', 'number', 'Grote aantallen in een zin', { grammarRef: 'gr.getallen-groot', sentences: [
       { es: 'Hoy he dado {n} pasos.', nl: 'Vandaag heb ik {n} stappen gezet.', noun: 'm', min: 2000, max: 25000 },
       { es: 'En el estadio hay {n} personas.', nl: 'In het stadion zitten {n} mensen.', noun: 'f', min: 10000, max: 90000, step: 500 },
       { es: 'El pueblo tiene {n} habitantes.', nl: 'Het dorp telt {n} inwoners.', noun: 'm', min: 1200, max: 20000, step: 100 },
@@ -75,7 +75,7 @@ export default {
       { es: 'El vídeo tiene {n} visitas.', nl: 'De video heeft {n} weergaven.', noun: 'f', min: 50000, max: 100000000 },
       { es: 'La empresa ha vendido {n} teléfonos.', nl: 'Het bedrijf heeft {n} telefoons verkocht.', noun: 'm', min: 1000000, max: 100000000, step: 500000 },
     ] }),
-    numeral('jaar-zin', 'getallen', 'year', 'Jaartallen in een zin', { grammarRef: 'gr.getallen', sentences: [
+    numeral('jaar-zin', 'getallen-jaar', 'year', 'Jaartallen in een zin', { grammarRef: 'gr.getallen', sentences: [
       { es: 'Colón llegó a América en {n}.', nl: 'Columbus kwam in {n} in Amerika aan.', value: 1492 },
       { es: 'La primera parte de Don Quijote se publicó en {n}.', nl: 'Het eerste deel van Don Quichot verscheen in {n}.', value: 1605 },
       { es: 'La Revolución francesa empezó en {n}.', nl: 'De Franse Revolutie begon in {n}.', value: 1789 },
@@ -129,6 +129,14 @@ export default {
       { es: 'La mansión cuesta {n}.', nl: 'De villa kost {n}.', min: 1000000, max: 20000000, step: 500000 },
     ] }),
   ],
+
+  // Uren, data en prijzen blijven ook in hun eigen onderwerp staan (Tijd en het
+  // uur, Winkelen …); de voortgang is gedeeld, zoals bij een examenreeks.
+  exams: {
+    'getallen-jaar': ['n.datum', 'n.datum-zin', 'n.datum-jaar'],
+    'getallen-uur': ['n.uur-heel-half', 'n.uur-kwartier', 'n.uur-minuten', 'n.uur-zin'],
+    'getallen-prijs': ['n.prijs', 'n.prijs-winkel', 'n.prijs-groot'],
+  },
 
   grammar: {
     'gr.getallen': {

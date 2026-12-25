@@ -42,7 +42,14 @@ export const CONTENT_THEMES = [
   grammar('gr-por-para', 'Por of para?', '↔️'),
 
   // Basiswoorden die de cursus als gekend veronderstelt (tools/content/a1-basics.mjs).
-  { id: 'getallen', label: 'Getallen', emoji: '🔢', group: 'g-dagelijks' },
+  { id: 'getallen', label: 'Getalwoorden: uno, dos, primero', emoji: '🔤', group: 'g-dagelijks' },
+  // Berekende getallen (tools/content/numerals.mjs): enkel atomen van de soort
+  // numeral, want dan start ▶ of ¡Vamos! de getallenles (isNumbers in js/data.js).
+  { id: 'getallen-los', label: 'Tot 100 mln', emoji: '🔢', group: 'g-getallen' },
+  { id: 'getallen-zin', label: 'In een zin', emoji: '💬', group: 'g-getallen' },
+  { id: 'getallen-jaar', label: 'Datum, jaar', emoji: '📅', group: 'g-getallen' },
+  { id: 'getallen-uur', label: 'Het uur', emoji: '🕒', group: 'g-getallen' },
+  { id: 'getallen-prijs', label: 'Prijzen', emoji: '💶', group: 'g-getallen' },
   { id: 'waar-is-het', label: 'Waar is het? (voor, achter, op …)', emoji: '📍', group: 'g-huis' },
   // Thema's naar betekenis, niet naar het hoofdstuk waar een woord in staat.
   { id: 'cultuur', label: 'Cultuur en geschiedenis', emoji: '🏛️', group: 'g-vrijetijd' },

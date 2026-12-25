@@ -212,7 +212,7 @@ export const LISTEN_TYPES = ['listenBuild', 'dictation', 'listenType', 'listenCh
 export const SPEAK_TYPES = ['speakWord', 'speakSentence', 'numeralSpeak'];
 
 /**
- * De getallenles (tabblad Oefenen): alle vormen voor een getal, met hardop
+ * De getallenles (groep Getallen op het tabblad Lessen): alle vormen voor een getal, met hardop
  * zeggen als hoofdgerecht. `mainType` mag vaker na elkaar komen, zie pickType.
  */
 export const NUMBERS_ENV = {

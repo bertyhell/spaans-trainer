@@ -54,6 +54,10 @@ export const GROUPS = [
     ],
   },
   {
+    id: 'g-getallen', title: 'Getallen', emoji: '🔢',
+    themes: contentThemesOf('g-getallen'),
+  },
+  {
     id: 'g-ww-soort', title: 'Werkwoorden: soort herkennen', emoji: '🧩',
     themes: VERB_TYPE_THEMES.map(t => t.id),
   },

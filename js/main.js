@@ -286,14 +286,6 @@ function renderPractice() {
         onclick: startReviewLesson,
       })),
 
-    el('h2', { class: 'section-head' }, 'Getallen'),
-    el('div', { class: 'practice-list' },
-      practiceRow({
-        emoji: '🔢', title: 'Getallen zeggen en verstaan',
-        meta: 'vooral hardop: tot 100 miljoen, prijzen, jaartallen, data, in een zin',
-        onclick: () => startNumbers(),
-      })),
-
     el('h2', { class: 'section-head' }, 'Eén soort oefening'),
     el('p', { class: 'section-info' }, selected.size
       ? `Met de ${selectionText()}.`
@@ -519,13 +511,16 @@ function refreshSelection() {
   const atoms = themes.flatMap(id => data.atomsForTheme(id));
   const vocab = atoms.filter(a => a.kind === 'vocab').length;
   const parts = `${themes.length} ${themes.length === 1 ? 'onderdeel' : 'onderdelen'}`;
-  const sole = soleKind();
+  // De getallenles kiest haar eigen vormen, los van de soorten op Oefenen.
+  const numbers = data.isNumbers(themes);
+  const sole = numbers ? null : soleKind();
 
   let ready = atoms.length > 0;
   let summary = !ready ? 'Geen oefeningen'
+    : numbers ? `${parts} · ${atoms.length} soorten getallen`
     : selected.size ? `${parts} · ${atoms.length} oefeningen`
     : `Niets aangevinkt: alles · ${atoms.length} oefeningen`;
-  const kinds = enabledKinds();
+  const kinds = numbers ? KINDS.map(k => k.id) : enabledKinds();
   if (!kinds.length) {
     ready = false;
     summary = 'Kies bij Oefenen minstens één soort voor ¡Vamos!';
@@ -564,9 +559,13 @@ const LISTEN_ENV = { listenMode: true, onlyTypes: LISTEN_TYPES };
 /**
  * ¡Vamos! (of ▶ bij een onderdeel). Wat er start, hangt af van de aangevinkte
  * soorten: één soort met een eigen scherm krijgt dat scherm, anders een les
- * met enkel vormen van die soorten.
+ * met enkel vormen van die soorten. Enkel getallen: de getallenles, tenzij je
+ * op Oefenen zelf een soort koos.
+ * @param only  enkel deze soorten, in plaats van de aangevinkte
  */
-function startPractice(themeIds, kinds = enabledKinds()) {
+function startPractice(themeIds, only = null) {
+  if (!only && data.isNumbers(themeIds)) return startNumbers(themeIds);
+  const kinds = only ?? enabledKinds();
   switch (kinds.length === 1 ? kinds[0] : null) {
     case 'match': return startMatch(themeIds);
     case 'flash': return startFlash(themeIds);
@@ -622,7 +621,7 @@ function startLesson(themeIds, { items = itemsForThemes(themeIds), mistakes = fa
 
   // Een gemengde toets: evenveel woorden als werkwoorden, grammatica en vaardigheden.
   const balanced = !mistakes && !review && !speak && !listen && themeIds.some(id => data.getTheme(id)?.balanced);
-  session = new Session({ items, size: lessonSize(), env: lessonEnv, balanced, intros: !speak });
+  session = new Session({ items, size: lessonSize(), env: lessonEnv, balanced, intros: !speak, refill: numbers });
   // Wie oefent, wil dat de voortgang blijft: vraag de browser ze niet op te ruimen.
   storage.persist();
 
@@ -635,7 +634,7 @@ function startLesson(themeIds, { items = itemsForThemes(themeIds), mistakes = fa
   // Een fouten- of herhalingsles hangt niet aan thema's. Het beheersingskaartje
   // toont dan de onderdelen waar de vragen uit komen (of de aangevinkte, bij fouten).
   const fromQueue = () => [...new Set(session.queue.map(i => i.atom.theme))];
-  trackMastery(review || speak || listen || numbers ? fromQueue()
+  trackMastery(review || speak || listen ? fromQueue()
     : mistakes ? (selected.size ? [...selected] : fromQueue())
     : themeIds);
   $('#result-mastery-card').hidden = speak;
@@ -1577,19 +1576,18 @@ function startReviewLesson() {
 }
 
 /**
- * De getallenles: alle soorten getallen, vooral hardop. Kan de browser zelf niet
+ * De getallenles, voor thema's met enkel getallen: vooral hardop. Kan de browser zelf niet
  * luisteren, dan doet het gehoor van de spreekmodus het. Lukt spreken helemaal
  * niet, dan blijven luisteren, schrijven en lezen over.
  */
-async function startNumbers() {
+async function startNumbers(themeIds) {
   audio.arm();
   speech.arm();
-  if (!recognition.supported() && voice.supported() && !speakingPaused()) await downloadVoice(['tts', 'stt'], startNumbers);
-  const items = data.itemsFor(data.allAtoms().filter(a => a.kind === 'numeral'));
-  startLesson([], { items, numbers: true });
+  if (!recognition.supported() && voice.supported() && !speakingPaused()) await downloadVoice(['tts', 'stt'], () => startNumbers(themeIds));
+  startLesson(themeIds, { numbers: true });
   if (speakingPaused()) {
     toast('Spreken staat even op pauze: nu enkel luisteren, lezen en schrijven.', 4000, {
-      label: 'Toch spreken', run: () => { pauseSpeaking(0); startNumbers(); },
+      label: 'Toch spreken', run: () => { pauseSpeaking(0); startNumbers(themeIds); },
     });
   } else if (!recognition.supported() && !voice.ready('stt')) {
     toast('Zonder spraakherkenning: nu enkel luisteren, lezen en schrijven.', 4000);
@@ -1912,7 +1910,7 @@ function wire() {
     if (lastMode === 'match') return startMatch();
     if (lastLesson?.mistakes) return startMistakesLesson({ scoped: lastMistakesScoped });
     if (lastLesson?.review) return startReviewLesson();
-    if (lastLesson?.numbers) return startNumbers();
+    if (lastLesson?.numbers) return startNumbers(lastLesson.themes);
     if (lastLesson?.speak) return startSpeakMode(lastLesson.themes);
     if (lastLesson?.listen) return startListenMode(lastLesson.themes);
     const themes = lastLesson?.themes ?? [...selected];
