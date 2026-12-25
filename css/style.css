@@ -1094,6 +1094,8 @@ textarea.answer-input[hidden] { display: none; }
 .clock-hand--minute { stroke-width: 3; stroke: var(--brand-ink); }
 @media (prefers-color-scheme: dark) { .clock-hand--minute { stroke: var(--brand); } }
 .clock-pin { fill: var(--ink); }
+/* Het getal (of het gat) in een zin. */
+.q-slot { font-weight: 800; white-space: normal; font-variant-numeric: tabular-nums; }
 .clock-digital { font-size: .95rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 
 /* ---------------------------------------------------------------- */

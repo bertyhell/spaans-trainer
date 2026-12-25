@@ -51,7 +51,7 @@ import { contextGap, contextMeaning } from './context.js';
 import confusionPair from './confusion.js';
 import { answerQuestion, tenseContext } from './conversation.js';
 import minimalPair from './minimalPair.js';
-import { numeralWrite, numeralListen, numeralRead } from './numeral.js';
+import { numeralSpeak, numeralWrite, numeralListen, numeralDictation, numeralRead } from './numeral.js';
 import { speakWord, speakSentence } from './speak.js';
 import repeat from './repeat.js';
 import matchStep from './matchStep.js';
@@ -99,8 +99,10 @@ export const TYPES = [
   answerQuestion,
   tenseContext,
   minimalPair,
+  numeralSpeak,
   numeralWrite,
   numeralListen,
+  numeralDictation,
   numeralRead,
   speakWord,
   speakSentence,
@@ -154,8 +156,11 @@ const WEIGHTS = {
   answerQuestion: 2,
   tenseContext: 2,
   minimalPair: 1,
-  numeralWrite: 3,
+  // Getallen zeg en hoor je; voluit schrijven doet ook een Spanjaard zelden.
+  numeralSpeak: 4,
   numeralListen: 3,
+  numeralWrite: 1,
+  numeralDictation: 1,
   numeralRead: 2,
   speakWord: 2,
   speakSentence: 2,
@@ -183,7 +188,7 @@ const RECOGNIZE = new Set([
 ]);
 const PRODUCE = new Set([
   'typeAnswer', 'listenType', 'conjugationGrid', 'conjugationType', 'accents', 'agreement', 'dictation', 'plural', 'tenseShift',
-  'numeralWrite', 'speakWord',
+  'numeralWrite', 'numeralDictation', 'numeralSpeak', 'speakWord',
 ]);
 
 export const modeOf = typeId => (RECOGNIZE.has(typeId) ? 'recognize' : PRODUCE.has(typeId) ? 'produce' : null);
@@ -200,11 +205,21 @@ export function weightFor(typeId, box) {
 
 /** De vormen waarin je iets hoort en moet verstaan. Samen de luisterles,
  * en samen een kwartier weg na "ik kan nu niet luisteren". */
-export const LISTEN_TYPES = ['listenBuild', 'dictation', 'listenType', 'listenChoose', 'numeralListen', 'minimalPair'];
+export const LISTEN_TYPES = ['listenBuild', 'dictation', 'listenType', 'listenChoose', 'numeralListen', 'numeralDictation', 'minimalPair'];
 
 /** De vormen waarin je zelf hardop spreekt (buiten de spreekmodus): een
  * kwartier weg na "ik kan nu niet spreken". */
-export const SPEAK_TYPES = ['speakWord', 'speakSentence'];
+export const SPEAK_TYPES = ['speakWord', 'speakSentence', 'numeralSpeak'];
+
+/**
+ * De getallenles (tabblad Oefenen): alle vormen voor een getal, met hardop
+ * zeggen als hoofdgerecht. `mainType` mag vaker na elkaar komen, zie pickType.
+ */
+export const NUMBERS_ENV = {
+  onlyTypes: ['numeralSpeak', 'numeralListen', 'numeralDictation', 'numeralWrite', 'numeralRead'],
+  mainType: 'numeralSpeak',
+  typeWeights: { numeralSpeak: 5, numeralListen: 2, numeralDictation: 1, numeralWrite: 1, numeralRead: 1 },
+};
 
 /**
  * De soorten oefeningen die je op het startscherm aan- en uitvinkt. Elke vorm
@@ -221,7 +236,7 @@ export const KINDS = [
   { id: 'build', label: 'Zinnen bouwen', emoji: '🧩', meta: 'zin bouwen, dialoog in volgorde',
     types: ['wordBank', 'dialogueOrder'] },
   { id: 'speak', label: 'Spreken', emoji: '🎙️', meta: 'hardop zeggen, met de microfoon',
-    types: ['speakWord', 'speakSentence', 'repeat'] },
+    types: ['speakWord', 'speakSentence', 'numeralSpeak', 'repeat'] },
   { id: 'match', label: 'Woorden koppelen', emoji: '🔗', meta: 'tien woorden per vraag',
     types: ['matchStep'] },
   { id: 'flash', label: 'Flashcards', emoji: '🃏', meta: 'één kaart omdraaien per vraag',
@@ -258,6 +273,9 @@ export function supportsAny(item, env) {
   return TYPES.some(t => fits(t, item, env));
 }
 
+/** Zo vaak na elkaar komt de hoofdvorm van een les hoogstens. */
+export const MAIN_RUN = 3;
+
 /**
  * Kiest een vorm voor dit item.
  * @param recent  laatst gebruikte vorm-id's; vermijdt drie keer hetzelfde.
@@ -269,15 +287,19 @@ export function pickType(item, env, recent = []) {
   const forced = env.forceType && candidates.find(t => t.id === env.forceType);
   if (forced) return forced;
 
-  const avoid = new Set(recent.slice(-2));
+  // De hoofdvorm van een les (env.mainType) mag wel terugkomen, tot MAIN_RUN keer na elkaar.
+  const main = env.mainType;
+  const avoid = new Set(recent.slice(-2).filter(id => id !== main));
+  if (main && recent.length >= MAIN_RUN && recent.slice(-MAIN_RUN).every(id => id === main)) avoid.add(main);
   const fresh = candidates.filter(t => !avoid.has(t.id));
   const pool = fresh.length ? fresh : candidates;
 
   const { box } = getProgress(item.key);
-  const total = pool.reduce((s, t) => s + weightFor(t.id, box), 0);
+  const weight = t => env.typeWeights?.[t.id] ?? weightFor(t.id, box);
+  const total = pool.reduce((s, t) => s + weight(t), 0);
   let r = Math.random() * total;
   for (const t of pool) {
-    r -= weightFor(t.id, box);
+    r -= weight(t);
     if (r <= 0) return t;
   }
   return pool[pool.length - 1];

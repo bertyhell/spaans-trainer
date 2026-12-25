@@ -84,19 +84,8 @@ const MASC_A = new Set(['día', 'días', 'mapa', 'mapas', 'problema', 'problemas
 function cardinal(n, next) {
   const nextWord = next?.toLowerCase();
   const noun = nextWord && /^\p{L}/u.test(nextWord) && !NOT_NOUNS.has(nextWord);
-  if (!noun || n > 999999) return n > 999999 ? millions(n) : numberWords(n);
-  let words = numberWords(n, { noun: true });
-  if (/as?$/.test(nextWord) && !MASC_A.has(nextWord)) {
-    words = words.replace(/\bun$/, 'una').replace(/veintiún$/, 'veintiuna').replace(/ientos\b/g, 'ientas');
-  }
-  return words;
-}
-
-function millions(n) {
-  const m = Math.floor(n / 1e6);
-  const rest = n % 1e6;
-  const head = m === 1 ? 'un millón' : `${numberWords(m, { noun: true })} millones`;
-  return rest ? `${head} ${numberWords(rest)}` : head;
+  if (!noun) return numberWords(n);
+  return numberWords(n, { noun: true, feminine: /as?$/.test(nextWord) && !MASC_A.has(nextWord) });
 }
 
 /** Een getal zoals het in de tekst staat: 1875, 1.000, 2,5, 10. */

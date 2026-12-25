@@ -5,7 +5,7 @@
  * juist, maar toont de correcte schrijfwijze. Zo leer je canción schrijven
  * zonder afgestraft te worden door een telefoontoetsenbord. */
 
-import { numberWords } from './numerals.js';
+import { numberWords, dutchWords } from './numerals.js';
 
 const ARTICLES = ['de', 'het', 'een', 'el', 'la', 'los', 'las', 'un', 'una', 'unos', 'unas', "'t"];
 
@@ -82,12 +82,10 @@ const leadingArticle = s => {
 
 /* "hace cinco grados" voor "hace 5 grados", "vijf graden" voor "5 graden".
  * Eén laten we weg: un/una/een zijn ook lidwoorden. */
-const NL_NUMBERS = ['nul', null, 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien',
-  'elf', 'twaalf', 'dertien', 'veertien', 'vijftien', 'zestien', 'zeventien', 'achttien', 'negentien', 'twintig'];
 const NUMBER_WORDS = new Map();
-for (let n = 0; n <= 100; n++) {
-  if (n !== 1) for (const w of new Set([numberWords(n), stripAccents(numberWords(n))])) NUMBER_WORDS.set(w, String(n));
-  if (NL_NUMBERS[n]) NUMBER_WORDS.set(NL_NUMBERS[n], String(n));
+for (const n of [...Array(101).keys(), 1000]) {
+  if (n === 1) continue;
+  for (const w of [numberWords(n), dutchWords(n)]) for (const x of [w, stripAccents(w)]) NUMBER_WORDS.set(x, String(n));
 }
 // Langste eerst: "treinta y cinco" vóór "treinta".
 const NUMBER_RE = new RegExp(`(?<![\\p{L}])(${[...NUMBER_WORDS.keys()]
@@ -269,6 +267,8 @@ export function checkAnswer(input, accepted, { strictAccents = false, ignoreAcce
   // Elke aanvaarde vorm in twee smaken: mét en zonder lidwoord. `art` onthoudt
   // welk lidwoord er af ging, zodat "el mano" niet stiekem als "mano" doorgaat.
   const variants = [];
+  // Op zichzelf is "één" wél het getal 1, en geen lidwoord.
+  if (list.includes('één')) variants.push({ s: '1', art: null, full: 'één' });
   for (const a of list) {
     // De notatie zelf telt ook: wie "francés/-esa" overneemt zoals het in de
     // woordenlijst staat, heeft het niet fout.
@@ -288,6 +288,12 @@ export function checkAnswer(input, accepted, { strictAccents = false, ignoreAcce
   if (givenArt) tries.push({ s: stripArticle(given), art: givenArt });
   const givenDigits = numbersAsDigits(given);
   if (givenDigits !== given) tries.push({ s: givenDigits, art: null });
+
+  // "17" is het antwoord niet op "schrijf zeventien in het Spaans": dat is diecisiete.
+  // Nederlandse antwoorden (ignoreAccents) en wat een herkenner hoort mogen wel in cijfers.
+  if (!ignoreAccents && !lenient && /^\d[\d .]*$/.test(given) && !list.some(a => /\d/.test(a))) {
+    return { correct: false, close: true, expected: canonical, note: 'Schrijf het getal voluit, in woorden.' };
+  }
 
   let wrongArticle = false;
   const clash = (t, v) => t.art && v.art && ES_GENDER[t.art] && ES_GENDER[v.art]
@@ -348,7 +354,13 @@ export function checkAnswer(input, accepted, { strictAccents = false, ignoreAcce
     const bare = s => lenient ? squash(stripAccents(s)) : stripAccents(s);
     // Een ander cijfer is een ander getal, geen typfout.
     const sameDigits = (a, b) => a.replace(/\D/g, '') === b.replace(/\D/g, '');
-    const typo = (a, b) => stripAccents(a) !== stripAccents(b) && sameDigits(a, b)
+    // Voluit ook: sesenta en setenta schelen maar één letter.
+    const sameNumbers = (a, b) => {
+      const [x, y] = [a.split(' '), b.split(' ')];
+      return x.length !== y.length
+        || x.every((w, i) => w === y[i] || !NUMBER_WORDS.has(w) || !NUMBER_WORDS.has(y[i]));
+    };
+    const typo = (a, b) => stripAccents(a) !== stripAccents(b) && sameDigits(a, b) && sameNumbers(a, b)
       && levenshtein(bare(a), bare(b), allowed(b)) <= allowed(b);
     if (find(typo)) {
       // Nederlands is geen leerstof: een tikfout is gewoon juist, met de

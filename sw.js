@@ -51,6 +51,7 @@ const ASSETS = [
   './js/readAloud.js',
   './js/books.js',
   './js/bookReader.js',
+  './js/numeralCheck.js',
   './js/numerals.js',
   './js/recognition.js',
   './js/dutch.js',

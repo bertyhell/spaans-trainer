@@ -6,7 +6,8 @@ lessen met wisselende oefenvormen, en woorden die je fout hebt komen vaker terug
 Onderaan zitten drie tabbladen:
 
 - **Lessen** — de onderdelen van de cursus. Vink aan wat je wil en tik de gele ¡Vamos!-knop.
-- **Oefenen** — je fouten (alle, of enkel uit je selectie), alles door elkaar herhalen, één
+- **Oefenen** — je fouten (alle, of enkel uit je selectie), alles door elkaar herhalen,
+  getallen zeggen en verstaan (zie *Getallen*), één
   soort oefening (luisteren, schrijven, zinnen bouwen, spreken, koppelen, flashcards,
   meerkeuze), en welke soorten een ¡Vamos!-les gebruikt.
 - **Boeken** — zes Spaanse boeken uit het publiek domein om mee te lezen terwijl de stem
@@ -31,7 +32,7 @@ kleine aanvulling met A1-basiswoorden (`tools/content/a1-basics.mjs`) en bereken
 | leesvragen bij 58 teksten | 204 | lezen |
 | dialoogregels (20 eigen dialogen) | 207 | wat zeggen ze?, zet in volgorde (eerste regel gegeven), dictee, zoek de fout |
 | klemtoon | 132 | tik de beklemtoonde lettergreep |
-| getallen, uur, datum, prijs | 11 soorten, elke vraag een ander voorbeeld | schrijf voluit, luister en schrijf in cijfers, lees en kies |
+| getallen tot 100 miljoen, uur, datum, prijs, los en in een zin | 24 soorten, elke vraag een ander voorbeeld | zeg het hardop, luister en schrijf in cijfers of voluit, schrijf voluit, lees en kies |
 
 Bij een fout antwoord verschijnt een korte grammatica-uitleg (35 onderwerpen, met
 verwijzing naar de grammatica achteraan het boek), en een 💡-tip: een ezelsbruggetje voor dat
@@ -65,6 +66,7 @@ telefoon kan openen.
 npm test                         # alles hieronder
 node tools/test-check.mjs        # antwoordcontrole
 node tools/test-scheduler.mjs    # Leitner-planning en koppelronde
+node tools/test-numerals.mjs     # getallen: voluit, in cijfers, en wat de herkenner hoort
 node tools/test-phonetic.mjs     # klankschrift en stem-fonemen
 node tools/test-speakscore.mjs   # oordeel in de spreekmodus
 node tools/test-books.mjs        # boeken: zinnen knippen, bestanden, elk woord aantikbaar
@@ -191,6 +193,24 @@ ontbrekend accent of één typefout wordt aanvaard, maar toont wel de juiste sch
 ("Bijna! Let op de accenten: canción"). Twee uitzonderingen: bij de accentoefening is de
 controle streng, en bij vervoegingen telt een andere persoon (`tuvo` voor `tuve`) nooit als
 typefout — dat is een vergissing, geen slordigheid.
+
+## Getallen
+
+*Oefenen → Getallen zeggen en verstaan* start een les met enkel getallen: tot 100 miljoen,
+prijzen in de supermarkt en van een huis, jaartallen, data, uren, bladzijden en aantallen, los
+of in een zin (`tools/content/numerals.mjs`). Ongeveer de helft van de vragen is **hardop
+zeggen**, want getallen schrijven doet ook een Spanjaard in cijfers (`NUMBERS_ENV` in
+`js/types/index.js`). De rest: luister en typ de cijfers, luister en schrijf voluit, schrijf
+voluit, lees en kies.
+
+- **Zeggen.** De spraakherkenning van de browser luistert (Chrome stuurt het geluid naar een
+  server). Kan de browser dat niet, dan doet het gehoor van de spreekmodus het op het toestel
+  zelf. Drie pogingen; daarna zie je welk woord misliep, met het klankschrift, en hoor je hoe
+  het klinkt. Enkel het getal telt, niet de rest van de zin.
+- **Nederlands** mag altijd in cijfers (*17*, *12.345.678*, *3,5 miljoen*), voluit mag ook.
+- **Spaans** schrijf je voluit. Een ander getal is nooit een typfout (*sesenta* voor
+  *setenta*), een verschrijving die geen ander getal oplevert wel (*dicesiete*), en
+  *doscientos personas* is bijna juist (`js/numeralCheck.js`).
 
 ## Spreekmodus
 
@@ -365,6 +385,7 @@ js/gloss.js           betekenis van een aangetikt woord in een leestekst
 js/books.js           boekenplank: catalogus, tekst laden, leesplaats, zinnen knippen
 js/bookReader.js      de lezer: hoofdstuk tonen, voorlezen, meescrollen
 js/numerals.js        getallen, uren, data en prijzen voluit en in cijfers
+js/numeralCheck.js    een voluit getypt of gezegd getal nakijken
 js/recognition.js     spraakherkenning van de browser voor de spreekoefeningen
 js/phonetic.js        klankschrift (IPA) en de fonemen voor de stem
 js/speakScore.js      het oordeel in de spreekmodus

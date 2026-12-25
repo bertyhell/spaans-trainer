@@ -48,8 +48,13 @@ export function withoutRepeats(heard) {
   return [...new Set(out)];
 }
 
-/** De microfoonknop met wat er gehoord werd eronder. */
-function micPanel(ctx, onHeard) {
+/**
+ * De microfoonknop met wat er gehoord werd eronder.
+ * @param onHeard  krijgt de herkende zinnen, beste eerst; geeft het een tekst
+ *                 terug, dan komt die onder de knop ("probeer nog eens")
+ * @param listen   begint te luisteren: {done: Promise<string[]>, stop()}
+ */
+export function micPanel(ctx, onHeard, { listen = recognition.listen, errorText = recognition.errorText } = {}) {
   const status = el('p', { class: 'mic-status', 'aria-live': 'polite' }, 'Tik op de microfoon en spreek.');
   let session = null;
   const btn = el('button', {
@@ -59,12 +64,20 @@ function micPanel(ctx, onHeard) {
       ctx.speech.stop?.();
       btn.classList.add('is-listening');
       status.textContent = 'Ik luister…';
-      session = recognition.listen();
+      session = listen();
       session.done
-        .then(raw => { const heard = withoutRepeats(raw); status.textContent = `Ik hoorde: „${heard[0]}”`; onHeard(heard); })
+        .then(raw => {
+          // Ondertussen al een vraag verder: dit antwoord hoort daar niet bij.
+          if (!btn.isConnected) return;
+          const heard = withoutRepeats(raw);
+          status.textContent = `Ik hoorde: „${heard[0]}”`;
+          const message = onHeard(heard);
+          if (message) status.textContent = message;
+        })
         .catch(code => {
-          status.textContent = recognition.errorText(code);
-          if (code === 'not-allowed' || code === 'service-not-allowed') ctx.skip?.({ noSpeaking: true, quiet: true });
+          if (!btn.isConnected) return;
+          status.textContent = errorText(code);
+          if (['not-allowed', 'service-not-allowed', 'no-mic'].includes(code)) ctx.skip?.({ noSpeaking: true, quiet: true });
         })
         .finally(() => { session = null; btn.classList.remove('is-listening'); });
     },
@@ -73,7 +86,13 @@ function micPanel(ctx, onHeard) {
     class: 'link-btn', type: 'button',
     onclick: () => ctx.skip?.({ noSpeaking: true }),
   }, 'Ik kan nu niet spreken');
-  return { node: el('div', { class: 'mic-panel' }, btn, status, skip), stop: () => session?.stop() };
+  return {
+    node: el('div', { class: 'mic-panel' }, btn, status, skip),
+    focus: () => btn.focus(),
+    stop: () => session?.stop(),
+    /** Na het antwoord: niets meer te zeggen. */
+    close: () => { session?.stop(); btn.disabled = true; skip.hidden = true; },
+  };
 }
 
 export const speakWord = {

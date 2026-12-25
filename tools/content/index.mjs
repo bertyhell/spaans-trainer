@@ -25,7 +25,7 @@
  *   reading   { text, q, options, answer, nl? }                 vraag bij een tekst
  *   dialogue  { text, line, who?, es, nl }                      zin uit een dialoog
  *   stress    { es, syllables, stressed, nl?, note? }           klemtoon aanduiden
- *   numeral   { gen, label, min?, max?, minutes? }               berekend getal, uur, datum, prijs
+ *   numeral   { gen, label, min?, max?, minutes?, sentences? }   berekend getal, uur, datum, prijs
  * Een sentence mag esAlt: [...] hebben: andere woordvolgordes die bij "zin
  * bouwen" ook goed zijn.
  * Allemaal met id, kind, theme, en src (scanbestand) of srcLabel (vrije
@@ -35,6 +35,7 @@
 import { readdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { MAX_NUMBER, SLOT } from '../../js/numerals.js';
 import { CONTENT_THEMES, EXISTING_THEMES } from './themes.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -151,9 +152,22 @@ export function checkAtom(a, { themeIds, texts, grammar }) {
     case 'numeral':
       if (!GENS.has(a.gen)) p.push(`onbekende gen "${a.gen}"`);
       if (!nonEmpty(a.label)) p.push('zonder label');
-      if (['number', 'year'].includes(a.gen)
-        && !(Number.isInteger(a.min) && Number.isInteger(a.max) && a.min >= 0 && a.min <= a.max && a.max <= 999999)) {
-        p.push('min en max moeten gehele getallen zijn, 0 ≤ min ≤ max ≤ 999999');
+      if (a.sentences && !(Array.isArray(a.sentences) && a.sentences.length)) { p.push('sentences moet een lijst zijn'); break; }
+      for (const s of a.sentences ?? [{}]) {
+        const where = s.es ? `"${s.es}": ` : '';
+        const { min, max, value, step = 1 } = { ...a, ...s };
+        const range = [min, max, step].every(Number.isInteger) && min >= 0 && step > 0 && min <= max && max <= MAX_NUMBER
+          && Math.ceil(min / step) * step <= max;
+        // Zonder bereik heeft een prijs er een standaard, en een datum geen jaartal.
+        const needsRange = ['number', 'year'].includes(a.gen) || min != null || max != null;
+        if (value == null ? needsRange && !range : !Number.isInteger(value)) {
+          p.push(`${where}min en max moeten gehele getallen zijn, 0 ≤ min ≤ max ≤ ${MAX_NUMBER}`);
+        }
+        if (!a.sentences) continue;
+        for (const lang of ['es', 'nl']) {
+          if (typeof s[lang] !== 'string' || s[lang].split(SLOT).length !== 2) p.push(`${where}${lang} moet precies één ${SLOT} bevatten`);
+        }
+        if (s.noun != null && !['m', 'f'].includes(s.noun)) p.push(`${where}noun moet m of f zijn`);
       }
       if (a.gen === 'time' && !(Array.isArray(a.minutes) && a.minutes.length
         && a.minutes.every(m => Number.isInteger(m) && m >= 0 && m < 60 && m % 5 === 0))) {

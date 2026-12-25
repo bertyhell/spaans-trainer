@@ -8,7 +8,7 @@ import * as speech from './speech.js';
 import * as audio from './audio.js';
 import { el, clear, speakerButton, FLAGS, matchGridKeys, PLAY_SVG } from './dom.js';
 import { Session, itemsForThemes, itemsForMistakes, itemsForReview, REVIEW_MIN } from './session.js';
-import { supportedFor, supportsAny, LISTEN_TYPES, KINDS, typesForKinds } from './types/index.js';
+import { supportedFor, supportsAny, LISTEN_TYPES, NUMBERS_ENV, KINDS, typesForKinds } from './types/index.js';
 import { MatchRound } from './matchRound.js';
 import * as flashcards from './flashcards.js';
 import { flashcardNode, faceText, setFlipped } from './flashcardView.js';
@@ -16,7 +16,7 @@ import { VERSION } from './version.js';
 import * as hints from './hints.js';
 import * as recognition from './recognition.js';
 import { renderIntro } from './intro.js';
-import { pauseSpeaking, SPEAK_PAUSE_MINUTES } from './listenPause.js';
+import { pauseSpeaking, speakingPaused, SPEAK_PAUSE_MINUTES } from './listenPause.js';
 import { hideGloss } from './gloss.js';
 import * as voice from './voice/index.js';
 import { sayText, stopListening } from './types/repeat.js';
@@ -37,7 +37,7 @@ let answered = false;
 let match = null;
 let matchPick = { left: null, right: null };
 let lastMode = 'lesson';   // bepaalt wat 'Nog een les' opnieuw start
-let lastLesson = null;     // { themes, mistakes, review, speak, listen, kinds } van de laatste les
+let lastLesson = null;     // { themes, mistakes, review, speak, listen, numbers, kinds } van de laatste les
 let lastRound = [];        // de onderdelen van de laatste koppel- of kaartenronde
 let lastRowId = null;      // vakje van het laatst aangeraakte onderdeel op het startscherm
 let homeTab = 'screen-start';   // het tabblad waar een les, ronde of het boek naar terugkeert
@@ -284,6 +284,14 @@ function renderPractice() {
           : 'oefen eerst nog wat lessen',
         disabled: seen < REVIEW_MIN,
         onclick: startReviewLesson,
+      })),
+
+    el('h2', { class: 'section-head' }, 'Getallen'),
+    el('div', { class: 'practice-list' },
+      practiceRow({
+        emoji: '🔢', title: 'Getallen zeggen en verstaan',
+        meta: 'vooral hardop: tot 100 miljoen, prijzen, jaartallen, data, in een zin',
+        onclick: () => startNumbers(),
       })),
 
     el('h2', { class: 'section-head' }, 'Eén soort oefening'),
@@ -605,10 +613,11 @@ function kindsEnv(kinds) {
   return env.forceType ? env : { ...env, onlyTypes: typesForKinds(kinds) };
 }
 
-function startLesson(themeIds, { items = itemsForThemes(themeIds), mistakes = false, review = false, speak = false, listen = false, kinds = enabledKinds() } = {}) {
+function startLesson(themeIds, { items = itemsForThemes(themeIds), mistakes = false, review = false, speak = false, listen = false, numbers = false, kinds = enabledKinds() } = {}) {
   audio.arm();
   speech.arm();
-  const lessonEnv = speak ? { ...env, ...SPEAK_ENV } : listen ? { ...env, ...LISTEN_ENV } : kindsEnv(kinds);
+  const lessonEnv = speak ? { ...env, ...SPEAK_ENV } : listen ? { ...env, ...LISTEN_ENV }
+    : numbers ? { ...env, ...NUMBERS_ENV } : kindsEnv(kinds);
   if (env.forceType && !speak) items = items.filter(i => supportedFor(i, env).some(t => t.id === env.forceType));
 
   // Een gemengde toets: evenveel woorden als werkwoorden, grammatica en vaardigheden.
@@ -618,15 +627,15 @@ function startLesson(themeIds, { items = itemsForThemes(themeIds), mistakes = fa
   storage.persist();
 
   if (!session.total) {
-    const filtered = !speak && !listen && kinds.length < KINDS.length;
+    const filtered = !speak && !listen && !numbers && kinds.length < KINDS.length;
     toast(filtered ? 'Geen oefeningen van deze soort in deze selectie.' : 'Geen oefeningen gevonden voor deze selectie.', 3000);
     return;
   }
-  lastLesson = { themes: themeIds, mistakes, review, speak, listen, kinds };
+  lastLesson = { themes: themeIds, mistakes, review, speak, listen, numbers, kinds };
   // Een fouten- of herhalingsles hangt niet aan thema's. Het beheersingskaartje
   // toont dan de onderdelen waar de vragen uit komen (of de aangevinkte, bij fouten).
   const fromQueue = () => [...new Set(session.queue.map(i => i.atom.theme))];
-  trackMastery(review || speak || listen ? fromQueue()
+  trackMastery(review || speak || listen || numbers ? fromQueue()
     : mistakes ? (selected.size ? [...selected] : fromQueue())
     : themeIds);
   $('#result-mastery-card').hidden = speak;
@@ -1567,6 +1576,26 @@ function startReviewLesson() {
   startLesson([], { items: itemsForReview(), review: true });
 }
 
+/**
+ * De getallenles: alle soorten getallen, vooral hardop. Kan de browser zelf niet
+ * luisteren, dan doet het gehoor van de spreekmodus het. Lukt spreken helemaal
+ * niet, dan blijven luisteren, schrijven en lezen over.
+ */
+async function startNumbers() {
+  audio.arm();
+  speech.arm();
+  if (!recognition.supported() && voice.supported() && !speakingPaused()) await downloadVoice(['tts', 'stt'], startNumbers);
+  const items = data.itemsFor(data.allAtoms().filter(a => a.kind === 'numeral'));
+  startLesson([], { items, numbers: true });
+  if (speakingPaused()) {
+    toast('Spreken staat even op pauze: nu enkel luisteren, lezen en schrijven.', 4000, {
+      label: 'Toch spreken', run: () => { pauseSpeaking(0); startNumbers(); },
+    });
+  } else if (!recognition.supported() && !voice.ready('stt')) {
+    toast('Zonder spraakherkenning: nu enkel luisteren, lezen en schrijven.', 4000);
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* Spreekmodus                                                         */
 /* ------------------------------------------------------------------ */
@@ -1588,9 +1617,10 @@ function itemsForSpeaking(themeIds) {
 /**
  * Haalt de stem en de spraakherkenning op (of laadt ze uit de cache), met een
  * voortgangsvenster. Vraagt eerst toestemming als er iets gedownload moet worden.
+ * @param restart  wat "Start" doet als het downloaden op de achtergrond klaar is
  * @returns {Promise<boolean>} klaar om te gebruiken
  */
-async function downloadVoice(parts = ['tts', 'stt']) {
+async function downloadVoice(parts = ['tts', 'stt'], restart = null) {
   const speakOnly = !parts.includes('stt');
   if (!voice.supported()) {
     toast('Deze browser kan de spreekmodus niet aan: microfoon of WebAssembly ontbreekt.', 4000);
@@ -1631,7 +1661,7 @@ async function downloadVoice(parts = ['tts', 'stt']) {
     speech.setNeuralInstalled(true);
     if (hidden) {
       toast(speakOnly ? 'De stem is klaar.' : 'De spreekmodus is klaar.', 3000,
-        { label: 'Start', run: () => (speakOnly ? startListenMode() : startSpeakMode()) });
+        { label: 'Start', run: () => (restart ? restart() : speakOnly ? startListenMode() : startSpeakMode()) });
     }
     return !hidden;
   } catch (err) {
@@ -1882,6 +1912,7 @@ function wire() {
     if (lastMode === 'match') return startMatch();
     if (lastLesson?.mistakes) return startMistakesLesson({ scoped: lastMistakesScoped });
     if (lastLesson?.review) return startReviewLesson();
+    if (lastLesson?.numbers) return startNumbers();
     if (lastLesson?.speak) return startSpeakMode(lastLesson.themes);
     if (lastLesson?.listen) return startListenMode(lastLesson.themes);
     const themes = lastLesson?.themes ?? [...selected];
